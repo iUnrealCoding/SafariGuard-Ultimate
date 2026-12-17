@@ -31,6 +31,7 @@ jobs:
           xcodegen generate
       - name: Archive unsigned iOS app and Safari extension
         run: |
+          mkdir -p build
           xcodebuild \
             -project ios/SafariGuard.xcodeproj \
             -scheme SafariGuard \
@@ -61,8 +62,8 @@ jobs:
       - name: Publish IPA as a GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ipa-\${{ github.run_number }}
-          name: SafariGuard unsigned IPA \${{ github.run_number }}
+          tag_name: ipa-${{ github.run_number }}
+          name: SafariGuard unsigned IPA ${{ github.run_number }}
           body: |
             Unsigned SafariGuard iOS app and Safari Web Extension.
             Install on Windows using AltServer and AltStore with a compatible Apple ID provisioning profile.
@@ -71,4 +72,4 @@ jobs:
           files: SafariGuard-unsigned.ipa
           make_latest: false
         env:
-          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
