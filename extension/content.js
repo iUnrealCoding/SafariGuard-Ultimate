@@ -3,13 +3,43 @@ import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked } from "./policy.j
 (() => {
   const COVER = "sg-covered";
   let settings = normalizeSettings(DEFAULT_SETTINGS);
-  let observer = null;
+  const observedRoots = new WeakSet();
   const selector = "img,picture,video,audio,iframe,canvas,object,embed,svg,[style*=background]";
 
   function cover(element) {
     if (!(element instanceof Element) || element.dataset.safariguardCovered === "true") return;
     element.dataset.safariguardCovered = "true";
     element.classList.add(COVER);
+  }
+
+  function hasBackgroundImage(element) {
+    for (const pseudo of [null, "::before", "::after"]) {
+      try {
+        if (getComputedStyle(element, pseudo).backgroundImage !== "none") return true;
+      } catch {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function observe(root) {
+    if (observedRoots.has(root)) return;
+    observedRoots.add(root);
+    try {
+      const observer = new MutationObserver(records => {
+        for (const record of records) {
+          if (record.type === "attributes") scan(record.target);
+          for (const node of record.addedNodes) if (node instanceof Element) scan(node);
+        }
+      });
+      observer.observe(root, {
+        subtree: true, childList: true, attributes: true,
+        attributeFilter: ["src", "srcset", "style", "class"]
+      });
+    } catch {
+      // An inaccessible document/shadow root remains untrusted.
+    }
   }
 
   function scan(root = document) {
@@ -19,37 +49,21 @@ import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked } from "./policy.j
       return;
     }
 
-    // Until a validated on-device classifier exists, both modes fail closed.
-    // Adult mode must never silently treat an unclassified image as safe.
-    if (root instanceof Element && root.matches(selector)) cover(root);
-    root.querySelectorAll?.(selector).forEach(cover);
+    const elements = [];
+    if (root instanceof Element) elements.push(root);
+    if (root.querySelectorAll) elements.push(...root.querySelectorAll("*"));
 
-    // CSS backgrounds are media too. Cover the owning element when a computed
-    // background image is present, including backgrounds from accessible stylesheets.
-    const candidates = root === document
-      ? document.querySelectorAll("*")
-      : root.querySelectorAll?.("*") || [];
-    for (const element of candidates) {
-      try {
-        if (getComputedStyle(element).backgroundImage !== "none") cover(element);
-      } catch {
-        // If inspection fails, do not infer that the element is safe.
-        cover(element);
+    for (const element of elements) {
+      if (element.matches(selector)) cover(element);
+      if (hasBackgroundImage(element)) cover(element);
+      if (element.shadowRoot) {
+        observe(element.shadowRoot);
+        scan(element.shadowRoot);
       }
     }
 
-    if (!observer && document.documentElement) {
-      observer = new MutationObserver(records => {
-        for (const record of records) {
-          if (record.type === "attributes") scan(record.target.parentElement || document);
-          for (const node of record.addedNodes) if (node instanceof Element) scan(node);
-        }
-      });
-      observer.observe(document.documentElement, {
-        subtree: true, childList: true, attributes: true,
-        attributeFilter: ["src", "srcset", "style", "class"]
-      });
-    }
+    if (root === document && document.documentElement) observe(document.documentElement);
+    else if (root instanceof ShadowRoot) observe(root);
   }
 
   async function load() {
@@ -73,5 +87,8 @@ import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked } from "./policy.j
     }
   });
 
+  // Re-scan after stylesheets and late-loading resources become available.
+  window.addEventListener("load", () => scan(), { once: true });
+  document.addEventListener("DOMContentLoaded", () => scan(), { once: true });
   load();
 })();
