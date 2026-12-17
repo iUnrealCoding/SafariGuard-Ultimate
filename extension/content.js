@@ -1,16 +1,25 @@
-import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked, shouldCoverMedia } from "./policy.js";
+import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked, shouldCoverMedia, shouldRevealFromClassification } from "./policy.js";
+import { classifyImageElement, warmClassifier, isClassifierAvailable } from "./classifier.js";
 
 (() => {
   const COVER = "sg-covered";
   let settings = normalizeSettings(DEFAULT_SETTINGS);
   const observedRoots = new WeakSet();
   const pendingScans = new Set();
+  const classifyScheduled = new WeakSet();
   let scanFramePending = false;
 
   function cover(element) {
     if (!(element instanceof Element) || element.dataset.safariguardCovered === "true") return;
     element.dataset.safariguardCovered = "true";
     element.classList.add(COVER);
+  }
+
+  function uncover(element) {
+    if (!(element instanceof Element)) return;
+    element.classList.remove(COVER);
+    delete element.dataset.safariguardCovered;
+    element.dataset.safariguardSafe = "true";
   }
 
   function isStylesheetNode(node) {
@@ -56,6 +65,39 @@ import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked, shouldCoverMedia 
     if (tag === "embed") return "embed";
     if (tag === "svg") return "svg";
     return "";
+  }
+
+  function scheduleClassify(img) {
+    if (!(img instanceof HTMLImageElement)) return;
+    if (!settings.classifierEnabled || !isClassifierAvailable()) return;
+    if (img.dataset.safariguardSafe === "true") return;
+    if (classifyScheduled.has(img)) return;
+    classifyScheduled.add(img);
+
+    const run = async () => {
+      // Wait until the image has dimensions when possible
+      if (!img.complete) {
+        await new Promise(resolve => {
+          const done = () => resolve();
+          img.addEventListener("load", done, { once: true });
+          img.addEventListener("error", done, { once: true });
+          setTimeout(done, 2500);
+        });
+      }
+
+      const decision = await classifyImageElement(img, settings.thresholds);
+      if (shouldRevealFromClassification(decision)) {
+        uncover(img);
+        // Also uncover parent <picture> if this is the only meaningful content
+        const picture = img.closest("picture");
+        if (picture) uncover(picture);
+      }
+      // block / unknown → leave covered
+    };
+
+    run().catch(() => {
+      // fail-closed
+    });
   }
 
   function scheduleScan(node) {
@@ -113,6 +155,7 @@ import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked, shouldCoverMedia 
     for (const element of covered) {
       element.classList.remove(COVER);
       delete element.dataset.safariguardCovered;
+      delete element.dataset.safariguardSafe;
     }
     const hosts = root.querySelectorAll?.("*") || [];
     for (const host of hosts) if (host.shadowRoot) clearCovers(host.shadowRoot);
@@ -132,7 +175,15 @@ import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked, shouldCoverMedia 
     for (const element of elements) {
       const background = hasBackgroundImage(element);
       const mediaKind = kindFor(element, background);
-      if (mediaKind && shouldCoverMedia({ settings, hostname: location.hostname, mediaKind })) cover(element);
+      if (mediaKind && shouldCoverMedia({ settings, hostname: location.hostname, mediaKind })) {
+        // Never re-cover something already marked safe by the classifier
+        if (element.dataset.safariguardSafe !== "true") {
+          cover(element);
+          if (mediaKind === "image" && element instanceof HTMLImageElement) {
+            scheduleClassify(element);
+          }
+        }
+      }
       if (element.shadowRoot) {
         observe(element.shadowRoot);
         scan(element.shadowRoot);
@@ -152,6 +203,7 @@ import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked, shouldCoverMedia 
     }
     clearCovers();
     scan();
+    if (settings.classifierEnabled) warmClassifier();
   }
 
   browser.storage.onChanged.addListener((changes, area) => {
@@ -159,11 +211,15 @@ import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked, shouldCoverMedia 
       settings = normalizeSettings(changes.settings.newValue);
       clearCovers();
       scan();
+      if (settings.classifierEnabled) warmClassifier();
     }
   });
 
   document.addEventListener("load", event => {
     if (isStylesheetNode(event.target)) scheduleScan(document);
+    if (event.target instanceof HTMLImageElement) {
+      scheduleScan(event.target);
+    }
   }, true);
   document.addEventListener("pointerover", event => scheduleScan(event.target), true);
   document.addEventListener("focusin", event => scheduleScan(event.target), true);

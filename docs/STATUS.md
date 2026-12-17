@@ -1,17 +1,18 @@
 # Project status
 
-SafariGuard Ultimate provides the strongest practical local adult-content blockage currently achievable without a validated clothing-aware classifier.
+SafariGuard Ultimate provides local adult-content protection for Safari on iPhone using fail-closed media covering plus an optional on-device NSFWJS classifier.
 
-## Protection model (current)
+## Protection model (current — v1.1.0)
 
 **Strict mode is the only mode.**
 
 1. **Domain blocking** – A curated list of high-risk adult hosts is blocked by default. Users can add more domains.
 2. **Fail-closed media covering** – Every recognized visual media element (images, videos, iframes, canvases, CSS backgrounds, etc.) is immediately covered with an opaque black overlay.
-3. **No selective reveal** – There is no clothing or nudity classifier. Media is never treated as safe by default.
-4. **Local only** – No cloud AI, no image uploads, no telemetry.
-
-This design prioritizes minimizing exposure to pornographic, nude, and sexually suggestive visual content over preserving normal images.
+3. **Local NSFW classifier (NSFWJS MobileNetV2)** – After an image is covered, the extension attempts on-device classification:
+   - **safe** (high Neutral / Drawing confidence, low explicit scores) → cover is removed
+   - **block** (Porn / Hentai / high Sexy) → stays covered
+   - **unknown** (error, timeout, CORS, ambiguous) → stays covered
+4. **Local only** – Classification runs in the page context. Images are not uploaded to any server by SafariGuard.
 
 ## Implemented
 
@@ -20,18 +21,19 @@ This design prioritizes minimizing exposure to pornographic, nude, and sexually 
 - Aggressive black covering of images, videos, picture elements, iframes, canvases, objects, embeds, SVGs, and CSS backgrounds.
 - Open Shadow DOM traversal and MutationObserver-based rescanning.
 - Curated adult domain blocklist + user-editable domain list.
+- **NSFWJS MobileNetV2 integration** with queue, cache, timeouts, and fail-closed defaults.
 - Local settings via Safari extension storage.
 - Policy unit tests and static offline checks.
 - GitHub Actions macOS workflow producing an unsigned IPA + Release.
 
 ## Important limitations (honest)
 
-- **No clothing-aware AI** – Bikinis, lingerie, and ordinary clothing cannot be distinguished. Strict mode covers media broadly and will hide many harmless photos.
-- **No pixel-level nudity classifier is active** in the current shipping extension. Protection is domain + media-cover based.
-- Videos are covered as whole elements; individual frames are not classified.
-- Closed shadow roots and some cross-origin / inaccessible media cannot be inspected.
-- The user (or anyone with the device passcode) can still disable the extension in iOS Settings → Safari → Extensions, or delete the app. A normal app cannot make itself undeletable.
-- Real iPhone installation and Safari activation still require the user to sideload and enable the extension.
+- **Not clothing-aware** – NSFWJS does not distinguish bikini/lingerie from ordinary clothing. It targets nudity and sexual content classes (Porn, Hentai, Sexy, Neutral, Drawing).
+- **Cross-origin images** that cannot be drawn to a canvas stay covered (fail-closed).
+- Videos, iframes, and CSS backgrounds are covered as whole elements; they are not frame-classified.
+- Model weights may load from the NSFWJS default model source on first use unless fully vendored offline.
+- The user can still disable the extension in iOS Settings → Safari → Extensions, or delete the app.
+- Real iPhone installation still requires sideloading (AltStore) and enabling the extension.
 
 ## Latest IPA
 

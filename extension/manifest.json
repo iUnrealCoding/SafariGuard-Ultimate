@@ -1,1 +1,21 @@
-{"manifest_version":3,"name":"SafariGuard Ultimate","version":"1.0.0","description":"Conservative local media filtering for Safari.","permissions":["storage"],"host_permissions":["<all_urls>"],"content_scripts":[{"matches":["<all_urls>"],"js":["content.js"],"css":["styles.css"],"run_at":"document_start","all_frames":true}],"action":{"default_popup":"popup.html"},"options_page":"options.html"}
+{
+  "manifest_version": 3,
+  "name": "SafariGuard Ultimate",
+  "version": "1.1.0",
+  "description": "Local Safari media filter with fail-closed covering and optional on-device NSFWJS classification.",
+  "permissions": ["storage"],
+  "host_permissions": ["<all_urls>"],
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "css": ["styles.css"],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "options_page": "options.html"
+}

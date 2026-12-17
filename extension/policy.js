@@ -1,8 +1,16 @@
 export const DEFAULT_SETTINGS = Object.freeze({
   mode: "strict",
   enabled: true,
+  // When true, attempt local NSFWJS classification and reveal only safe images.
+  // When false or when the model fails, all recognized media stays covered.
+  classifierEnabled: true,
+  thresholds: Object.freeze({
+    porn: 0.5,
+    hentai: 0.5,
+    sexy: 0.7,
+    minSafeConfidence: 0.55
+  }),
   // Curated high-risk adult hosts. Users can add more via options.
-  // This list is intentionally incomplete; media covering is the primary protection.
   blockedDomains: [
     "pornhub.com",
     "xvideos.com",
@@ -66,19 +74,34 @@ const MEDIA_KINDS = new Set([
   "object", "embed", "svg", "background"
 ]);
 
+function clamp01(value, fallback) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(1, Math.max(0, n));
+}
+
 export function normalizeSettings(input = {}) {
   if (!input || typeof input !== "object" || Array.isArray(input)) input = {};
-  // Strict is the only supported mode. Do not allow switching to a selective mode
-  // until a validated clothing-aware classifier exists.
+  // Strict is the only supported mode.
   const mode = "strict";
   const userDomains = Array.isArray(input.blockedDomains)
     ? input.blockedDomains.map(normalizeDomain).filter(Boolean)
     : [];
   const blockedDomains = [...new Set([...DEFAULT_SETTINGS.blockedDomains, ...userDomains])];
+
+  const srcThresholds = input.thresholds && typeof input.thresholds === "object" ? input.thresholds : {};
+  const thresholds = {
+    porn: clamp01(srcThresholds.porn, DEFAULT_SETTINGS.thresholds.porn),
+    hentai: clamp01(srcThresholds.hentai, DEFAULT_SETTINGS.thresholds.hentai),
+    sexy: clamp01(srcThresholds.sexy, DEFAULT_SETTINGS.thresholds.sexy),
+    minSafeConfidence: clamp01(srcThresholds.minSafeConfidence, DEFAULT_SETTINGS.thresholds.minSafeConfidence)
+  };
+
   return {
     mode,
-    // Protection stays on unless explicitly disabled. Prefer fail-closed.
     enabled: input.enabled !== false,
+    classifierEnabled: input.classifierEnabled !== false,
+    thresholds,
     blockedDomains
   };
 }
@@ -100,12 +123,17 @@ export function domainIsBlocked(hostname, domains) {
  * Strict policy:
  * - Known adult domains → cover entire page
  * - Any recognized visual media → cover immediately
- * - No classifier is used; unknown media is never treated as safe
- * This is the strongest practical blockage without a clothing-aware model.
+ * - Classifier (if enabled) may later reveal images classified as safe
+ * - Unknown / failed classification stays covered (fail-closed)
  */
 export function shouldCoverMedia({ settings, hostname, mediaKind }) {
   const normalized = normalizeSettings(settings);
   if (!normalized.enabled) return false;
   if (domainIsBlocked(hostname, normalized.blockedDomains)) return true;
   return MEDIA_KINDS.has(String(mediaKind || "").toLowerCase());
+}
+
+/** Whether an image classification decision allows revealing the cover. */
+export function shouldRevealFromClassification(decision) {
+  return decision === "safe";
 }

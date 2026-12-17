@@ -1,12 +1,16 @@
 {
   "name": "safariguard-ultimate",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "build": "node scripts/build-extension.mjs",
     "verify": "node scripts/verify.mjs"
+  },
+  "dependencies": {
+    "@tensorflow/tfjs": "4.22.0",
+    "nsfwjs": "4.2.1"
   },
   "devDependencies": {
     "esbuild": "0.24.2"
