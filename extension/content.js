@@ -101,6 +101,7 @@ import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked, shouldCoverMedia 
     } catch {
       settings = normalizeSettings(DEFAULT_SETTINGS);
     }
+    clearCovers();
     scan();
   }
 
@@ -114,5 +115,7 @@ import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked, shouldCoverMedia 
 
   window.addEventListener("load", () => scan(), { once: true });
   document.addEventListener("DOMContentLoaded", () => scan(), { once: true });
+  // Apply the conservative default immediately while local preferences load.
+  scan();
   load();
 })();
