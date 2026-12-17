@@ -12,8 +12,10 @@ SafariGuard must first be built on a macOS GitHub Actions runner. Windows cannot
 8. Open Safari's More menu, select SafariGuard, and grant website access. Choose access for all websites if Safari offers that option, or grant access to each site you want protected.
 9. Open the extension's Settings and blocked sites page to manage your local blocklist.
 
-The IPA from Actions is unsigned. AltStore must sign it with your Apple ID. A free Apple ID signature normally expires after about seven days and must be refreshed through AltServer. Keep AltServer available on the same Wi-Fi network or reconnect by USB when refreshing.
+The IPA from Actions is unsigned. AltStore must sign it with your Apple ID. A free Apple ID signature commonly expires after about seven days and must be refreshed through AltServer.
 
-If AltStore reports that the app or embedded extension cannot be provisioned, the current Apple ID provisioning profile does not support the required extension. Apple's Safari extension development instructions also describe device testing through Xcode with an Apple Developer Program membership. A successful unsigned CI archive does not prove that a particular sideloading profile can activate the extension.
+**Important signing limitation:** Apple's current [Safari Web Extension device-testing instructions](https://developer.apple.com/documentation/safariservices/running-your-safari-web-extension) state that testing on a physical iPhone requires Apple Developer Program membership. Therefore, a free-account AltStore signature is not a verified provisioning path for this Safari extension. A compatible developer provisioning profile may be required for both the containing app and embedded extension. Installing the app icon alone does not prove that SafariGuard can be enabled or run.
 
 After installation, test on a harmless page with ordinary images first. Current Strict mode covers detected media broadly and can hide harmless images. This build does not have the requested clothing-aware classifier.
+
+See [the physical-device acceptance test plan](DEVICE-TEST-PLAN.md) before treating the extension as operational.

@@ -25,7 +25,7 @@ The repository contains a native iOS container app, Safari Web Extension target,
 - Selective filtering that reliably allows ordinary clothing and blocks only the requested categories.
 - Video frame classification. Video elements are visually covered rather than analyzed frame-by-frame.
 - Closed shadow roots, inaccessible cross-origin media, and every possible browser rendering path.
-- Physical iPhone installation, AltStore provisioning, and Safari extension activation test.
+- Physical iPhone installation, AltStore provisioning, and Safari extension activation test. Apple's documentation states that physical-device testing of Safari Web Extensions requires Apple Developer Program membership; free-account AltStore signing is not a verified provisioning route.
 - Independent classifier accuracy, performance, memory, and battery benchmarks.
 
 Strict mode covers detected media broadly. It can hide ordinary photos, diagrams, and other harmless media. It is an intentionally conservative media cover, not the requested clothing-aware classifier. The classifier feasibility review documents why the current public model candidates are not suitable for direct integration.

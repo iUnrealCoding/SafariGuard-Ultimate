@@ -71,8 +71,10 @@ jobs:
           body: |
             Unsigned SafariGuard iOS app and Safari Web Extension.
             Install on Windows using AltServer and AltStore with a compatible Apple ID provisioning profile.
-            This IPA is not signed and cannot be installed until AltStore signs it.
-            Enable SafariGuard in iOS Settings → Apps → Safari → Extensions.
+            This IPA is unsigned and must be signed with a compatible provisioning profile.
+            Apple documents that physical-device Safari Web Extension testing requires Apple Developer Program membership.
+            Strict mode covers detected media broadly; a clothing-aware AI classifier is not included.
+            Enable SafariGuard in iOS Settings → Apps → Safari → Extensions and grant website access.
           files: SafariGuard-unsigned.ipa
           make_latest: false
         env:
