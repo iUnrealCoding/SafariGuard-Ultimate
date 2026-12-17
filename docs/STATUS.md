@@ -4,33 +4,34 @@ The repository contains a native iOS container app, Safari Web Extension target,
 
 ## Implemented
 
-- SwiftUI container app and Safari Web Extension target.
+- SwiftUI container app with setup, privacy, and honest capability guidance.
 - Safari Web Extension manifest v3 and bundled content scripts.
 - Local settings using Safari's extension storage API.
-- Strict default that covers detected media instead of classifying unknown images as safe.
+- Single supported Strict protection mode, with no misleading unimplemented mode selector.
 - User-maintained domain blocklist with exact-host and subdomain matching.
 - MutationObserver coverage for inserted and updated media.
 - CSS background and pseudo-element background checks.
 - Open shadow-root traversal and observer registration.
 - Settings changes clear coverage recursively through open shadow roots.
-- Unit tests for fail-closed behavior and malformed domain entries.
+- Policy unit tests for supported media kinds, disabled protection, and malformed domains.
+- Static checks for offline source, local-only UI assets, early injection, and extension permissions.
 - GitHub Actions macOS workflow that archives the app, packages an unsigned IPA, validates the app and embedded extension executables, uploads an artifact, and publishes a GitHub Release.
 
 ## Not implemented / not verified
 
-- A validated local image classifier.
-- Classification of swimwear, lingerie, underwear, revealing outfits, or sexualized poses while allowing ordinary clothing.
-- Video frame classification. Videos are covered entirely.
-- Closed shadow roots, inaccessible cross-origin media, and all possible browser rendering paths.
+- A validated clothing-aware classifier for bikinis, one-piece/two-piece swimwear, lingerie, underwear/thongs, revealing outfits, or sexualized poses.
+- Selective filtering that reliably allows ordinary clothing and blocks only the requested categories.
+- Video frame classification. Video elements are visually covered rather than analyzed frame-by-frame.
+- Closed shadow roots, inaccessible cross-origin media, and every possible browser rendering path.
 - Physical iPhone installation, AltStore provisioning, and Safari extension activation test.
-- Independent classifier accuracy, performance, and battery benchmarks.
+- Independent classifier accuracy, performance, memory, and battery benchmarks.
 
-The Adult mode is disabled in the UI until a separate classifier is integrated and validated. Strict mode is deliberately broad and covers detected media. This is a conservative filter, not the requested fine-grained clothing classifier.
+Strict mode covers detected media broadly. It can hide ordinary photos, diagrams, and other harmless media. It is an intentionally conservative media cover, not the requested clothing-aware classifier. The classifier feasibility review documents why the current public model candidates are not suitable for direct integration.
 
-## Build and release
+## Latest verified IPA
 
-A successful CI run produced unsigned IPA release **ipa-12**. The latest source changes after that release are still being rebuilt and must pass CI before replacing that artifact.
+Release **ipa-21** was successfully built and published before the latest source changes in this branch.
 
-[Download the ipa-12 unsigned IPA](https://github.com/iUnrealCoding/SafariGuard-Ultimate/releases/download/ipa-12/SafariGuard-unsigned.ipa)
+[Download the ipa-21 unsigned IPA](https://github.com/iUnrealCoding/SafariGuard-Ultimate/releases/download/ipa-21/SafariGuard-unsigned.ipa)
 
-The IPA is unsigned and must be signed by AltStore or another supported signing workflow. A successful CI archive does not prove installation or Safari activation on a physical iPhone.
+The newer source commits are awaiting their own CI build. The IPA is unsigned and must be signed by AltStore or another supported signing workflow. A successful archive does not prove installation or Safari activation on a physical iPhone.
