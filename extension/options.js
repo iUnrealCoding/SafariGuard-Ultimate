@@ -1,7 +1,6 @@
 import { DEFAULT_SETTINGS, normalizeSettings } from "./policy.js";
 
 const enabled = document.querySelector("#enabled");
-const mode = document.querySelector("#mode");
 const domains = document.querySelector("#domains");
 const saveButton = document.querySelector("#save");
 const status = document.querySelector("#status");
@@ -11,8 +10,6 @@ async function init() {
     const data = await browser.storage.local.get("settings");
     const settings = normalizeSettings(data.settings || DEFAULT_SETTINGS);
     enabled.checked = settings.enabled;
-    mode.value = "strict";
-    mode.disabled = true;
     domains.value = settings.blockedDomains.join("\n");
     status.textContent = "Settings loaded from this device.";
   } catch {
