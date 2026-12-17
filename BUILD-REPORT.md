@@ -1,26 +1,38 @@
 # Build report
 
-A successful macOS GitHub Actions build completed and published release `ipa-12`.
+The latest source commit was successfully built by GitHub Actions and published as release **ipa-41**.
 
 - JavaScript dependencies installed successfully.
-- Policy tests and static offline checks passed in the successful build.
+- Policy unit tests passed.
+- Static offline, permissions, early-injection, and supported-mode checks passed.
 - Safari Web Extension scripts bundled successfully.
 - XcodeGen generated the iOS project.
 - Xcode archived the unsigned iOS app and embedded Safari extension.
-- The IPA package was created and the original structural checker passed.
-- GitHub Actions uploaded the IPA artifact and published a GitHub Release.
+- The IPA package was created.
+- The IPA validator confirmed the app executable, embedded extension executable, and Safari Web Extension point.
+- GitHub Actions uploaded the IPA artifact and published the GitHub Release.
 
-[Download the unsigned IPA release](https://github.com/iUnrealCoding/SafariGuard-Ultimate/releases/download/ipa-12/SafariGuard-unsigned.ipa)
+[Download the ipa-41 unsigned IPA](https://github.com/iUnrealCoding/SafariGuard-Ultimate/releases/download/ipa-41/SafariGuard-unsigned.ipa)
 
-Subsequent source changes improve fail-closed policy tests, CSS pseudo-element background coverage, open shadow-root traversal, settings reset behavior, and executable-level IPA checks. Those newer changes are not considered release-verified until their own workflow run succeeds.
+## Implemented in this source
+
+- Fail-closed media policy routed through a tested helper.
+- Immediate conservative coverage while local preferences load.
+- Dynamic media and open Shadow DOM scanning.
+- CSS background and pseudo-element background checks.
+- Local settings persistence with error handling.
+- Simplified UI that exposes only the implemented Strict mode.
+- Better iOS setup and privacy guidance.
+- Offline/source validation and policy tests.
+- Classifier feasibility review documenting why available public models are not safe substitutes for the requested arbitrary-web-image classifier.
 
 ## Product limitations
 
 - No validated clothing-aware classifier is integrated.
-- The app does not distinguish bikinis, lingerie, underwear, revealing outfits, or sexualized poses from ordinary clothes.
-- Strict mode covers detected media broadly. The Adult mode is disabled until a separate classifier is implemented.
-- Videos are covered entirely, not frame-classified.
-- Closed shadow roots and some inaccessible/cross-origin media remain outside guaranteed coverage.
-- No physical iPhone, AltStore signing, or Safari activation test has been completed.
+- The extension does not reliably distinguish bikinis, lingerie, underwear, revealing outfits, or sexualized poses from ordinary clothes.
+- Strict mode broadly covers detected media and may hide harmless photos, diagrams, and graphics.
+- Videos are covered, not frame-classified.
+- Closed shadow roots, inaccessible cross-origin media, and some rendering paths remain outside guaranteed coverage.
+- No physical iPhone, AltStore provisioning, or Safari activation test has been completed.
 
-The IPA is unsigned. AltStore must sign it before installation. Do not interpret a successful archive as proof of physical-device compatibility.
+The IPA is unsigned. AltStore must sign it before installation. A successful CI archive and structural validation do not prove physical-device compatibility or classifier accuracy.
