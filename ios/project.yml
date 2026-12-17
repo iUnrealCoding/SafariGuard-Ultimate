@@ -40,7 +40,7 @@ targets:
       - name: Copy WebExtension resources
         script: |
           set -euo pipefail
-          rsync -a --delete "$SRCROOT/../build/extension/" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/"
+          rsync -a "$SRCROOT/../build/extension/" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.safariguard.ios.extension
