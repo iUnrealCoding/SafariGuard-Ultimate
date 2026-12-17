@@ -35,3 +35,8 @@ test("disabled protection does not cover", () => {
 test("blocked domains cover even non-media content at policy level", () => {
   assert.equal(shouldCoverMedia({ settings: { blockedDomains: ["example.com"] }, hostname: "www.example.com", mediaKind: "paragraph" }), true);
 });
+
+test("null and malformed stored settings fall back safely", () => {
+  assert.deepEqual(normalizeSettings(null), { mode: "strict", enabled: true, blockedDomains: [] });
+  assert.deepEqual(normalizeSettings("bad"), { mode: "strict", enabled: true, blockedDomains: [] });
+});
