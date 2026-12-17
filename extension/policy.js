@@ -1,9 +1,7 @@
 export const DEFAULT_SETTINGS = Object.freeze({ mode: "strict", enabled: true, blockedDomains: [] });
 export function normalizeSettings(input = {}) {
   const mode = input.mode === "adult" ? "adult" : "strict";
-  const blockedDomains = Array.isArray(input.blockedDomains)
-    ? [...new Set(input.blockedDomains.map(normalizeDomain).filter(Boolean))]
-    : [];
+  const blockedDomains = Array.isArray(input.blockedDomains) ? [...new Set(input.blockedDomains.map(normalizeDomain).filter(Boolean))] : [];
   return { mode, enabled: input.enabled !== false, blockedDomains };
 }
 export function normalizeDomain(value) {
@@ -18,9 +16,9 @@ export function domainIsBlocked(hostname, domains) {
   return domains.some(domain => host === domain || host.endsWith("." + domain));
 }
 export function shouldCoverMedia({ settings, hostname, mediaKind }) {
-  const s = normalizeSettings(settings);
-  if (!s.enabled) return false;
-  if (domainIsBlocked(hostname, s.blockedDomains)) return true;
-  if (s.mode === "strict") return true;
-  return mediaKind !== "ordinary-image";
+  const normalized = normalizeSettings(settings);
+  if (!normalized.enabled) return false;
+  if (domainIsBlocked(hostname, normalized.blockedDomains)) return true;
+  // No validated classifier is installed yet. Fail closed in both modes.
+  return true;
 }
