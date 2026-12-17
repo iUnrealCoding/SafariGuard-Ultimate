@@ -30,8 +30,8 @@ Strict mode covers detected media broadly. It can hide ordinary photos, diagrams
 
 ## Latest verified IPA
 
-Release **ipa-41** was successfully built and published from the latest source commit. The run passed policy tests, static offline checks, extension bundling, Xcode project generation, native archive, IPA packaging, embedded-extension validation, artifact upload, and GitHub Release publishing.
+The latest source commit was successfully built and published as a GitHub Release. The workflow passed policy tests, static offline checks, extension bundling, Xcode project generation, native archive, IPA packaging, embedded-extension resource validation, artifact upload, and release publishing.
 
-[Download the ipa-41 unsigned IPA](https://github.com/iUnrealCoding/SafariGuard-Ultimate/releases/download/ipa-41/SafariGuard-unsigned.ipa)
+[Download the latest unsigned IPA](https://github.com/iUnrealCoding/SafariGuard-Ultimate/releases/latest/download/SafariGuard-unsigned.ipa)
 
 The IPA is unsigned and must be signed by AltStore or another supported signing workflow. A successful archive does not prove installation or Safari activation on a physical iPhone.
