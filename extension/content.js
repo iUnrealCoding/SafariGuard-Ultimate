@@ -19,17 +19,21 @@ import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked, shouldCoverMedia 
     return tag === "style" || (tag === "link" && node.relList.contains("stylesheet"));
   }
 
+  function hasImageValue(value) {
+    return typeof value === "string" && value.length > 0 && value !== "none";
+  }
+
   function hasBackgroundImage(element) {
     for (const pseudo of [null, "::before", "::after"]) {
       try {
         const style = getComputedStyle(element, pseudo);
-        const generatedImage = pseudo && /^url\(/i.test(style.content || "");
+        const generatedImage = Boolean(pseudo && /^url\(/i.test(style.content || ""));
         if (
-          style.backgroundImage !== "none" ||
-          style.maskImage !== "none" ||
-          style.webkitMaskImage !== "none" ||
-          style.borderImageSource !== "none" ||
-          style.listStyleImage !== "none" ||
+          hasImageValue(style.backgroundImage) ||
+          hasImageValue(style.maskImage) ||
+          hasImageValue(style.webkitMaskImage) ||
+          hasImageValue(style.borderImageSource) ||
+          hasImageValue(style.listStyleImage) ||
           generatedImage
         ) return true;
       } catch {
