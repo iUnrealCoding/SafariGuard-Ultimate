@@ -1,7 +1,6 @@
 import { DEFAULT_SETTINGS, normalizeSettings } from "./policy.js";
 
 const enabled = document.querySelector("#enabled");
-const mode = document.querySelector("#mode");
 const status = document.querySelector("#status");
 
 async function init() {
@@ -9,8 +8,6 @@ async function init() {
     const data = await browser.storage.local.get("settings");
     const settings = normalizeSettings(data.settings || DEFAULT_SETTINGS);
     enabled.checked = settings.enabled;
-    mode.value = "strict";
-    mode.disabled = true;
     status.textContent = settings.enabled ? "Protection enabled" : "Protection paused";
   } catch {
     status.textContent = "Could not read settings. Open SafariGuard settings and try again.";
