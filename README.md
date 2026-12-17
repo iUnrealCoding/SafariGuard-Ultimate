@@ -15,7 +15,7 @@ An unsigned IPA is not directly installable. AltStore must sign it. Safari Web E
 
 ## Protection behavior
 
-The first production milestone uses conservative fail-closed behavior. Strict mode covers media by default rather than pretending a broad adult-content model can reliably identify swimwear, underwear, or revealing clothing. Unsupported media is not treated as safe. This is intentionally safer than making up classifier accuracy.
+The first production milestone uses conservative fail-closed behavior. Strict mode covers media by default rather than pretending a broad adult-content model can reliably identify swimwear, underwear, or revealing clothing. Unsupported media is not treated as safe. This is intentionally safer than making up classifier accuracy. The Adult/clothing-aware mode is not exposed until a model passes the project's acceptance tests. See [the classifier feasibility review](docs/CLASSIFIER-RESEARCH.md) for why the available candidates are not safe to ship as-is.
 
 The project does not upload page media, call cloud inference APIs, or include telemetry. Extension preferences are stored locally by Safari.
 
