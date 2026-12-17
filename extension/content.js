@@ -42,6 +42,18 @@ import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked } from "./policy.j
     }
   }
 
+  function clearCovers(root = document) {
+    const covered = [];
+    if (root instanceof Element && root.hasAttribute("data-safariguard-covered")) covered.push(root);
+    root.querySelectorAll?.("[data-safariguard-covered]").forEach(element => covered.push(element));
+    for (const element of covered) {
+      element.classList.remove(COVER);
+      delete element.dataset.safariguardCovered;
+    }
+    const hosts = root.querySelectorAll?.("*") || [];
+    for (const host of hosts) if (host.shadowRoot) clearCovers(host.shadowRoot);
+  }
+
   function scan(root = document) {
     if (!settings.enabled) return;
     if (domainIsBlocked(location.hostname, settings.blockedDomains)) {
@@ -79,10 +91,7 @@ import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked } from "./policy.j
   browser.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && changes.settings) {
       settings = normalizeSettings(changes.settings.newValue);
-      document.querySelectorAll("[data-safariguard-covered]").forEach(element => {
-        element.classList.remove(COVER);
-        delete element.dataset.safariguardCovered;
-      });
+      clearCovers();
       scan();
     }
   });
