@@ -4,14 +4,13 @@ import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked } from "./policy.j
   const COVER = "sg-covered";
   let settings = normalizeSettings(DEFAULT_SETTINGS);
   let observer = null;
+  const selector = "img,picture,video,audio,iframe,canvas,object,embed,svg,[style*=background]";
 
   function cover(element) {
     if (!(element instanceof Element) || element.dataset.safariguardCovered === "true") return;
     element.dataset.safariguardCovered = "true";
     element.classList.add(COVER);
   }
-
-  const mediaSelector = "img,picture,video,audio,iframe,canvas,object,embed,svg,[style*=background]";
 
   function scan(root = document) {
     if (!settings.enabled) return;
@@ -20,23 +19,23 @@ import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked } from "./policy.j
       return;
     }
 
-    if (settings.mode === "strict") {
-      if (root instanceof Element && root.matches(mediaSelector)) cover(root);
-      root.querySelectorAll?.(mediaSelector).forEach(cover);
+    // Until a validated on-device classifier exists, both modes fail closed.
+    // Adult mode must never silently treat an unclassified image as safe.
+    if (root instanceof Element && root.matches(selector)) cover(root);
+    root.querySelectorAll?.(selector).forEach(cover);
 
-      // Also catch background images declared in external stylesheets.
-      const candidates = root === document
-        ? document.querySelectorAll("*")
-        : root.querySelectorAll?.("*") || [];
-      for (const element of candidates) {
-        try {
-          if (getComputedStyle(element).backgroundImage !== "none") cover(element);
-        } catch {
-          cover(element);
-        }
+    // CSS backgrounds are media too. Cover the owning element when a computed
+    // background image is present, including backgrounds from accessible stylesheets.
+    const candidates = root === document
+      ? document.querySelectorAll("*")
+      : root.querySelectorAll?.("*") || [];
+    for (const element of candidates) {
+      try {
+        if (getComputedStyle(element).backgroundImage !== "none") cover(element);
+      } catch {
+        // If inspection fails, do not infer that the element is safe.
+        cover(element);
       }
-    } else {
-      root.querySelectorAll?.("video,audio,iframe,canvas,object,embed,svg").forEach(cover);
     }
 
     if (!observer && document.documentElement) {
@@ -47,9 +46,7 @@ import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked } from "./policy.j
         }
       });
       observer.observe(document.documentElement, {
-        subtree: true,
-        childList: true,
-        attributes: true,
+        subtree: true, childList: true, attributes: true,
         attributeFilter: ["src", "srcset", "style", "class"]
       });
     }
