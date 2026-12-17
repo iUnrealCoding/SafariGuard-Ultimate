@@ -1,0 +1,6 @@
+node_modules/
+build/
+DerivedData/
+*.xcarchive
+*.ipa
+.DS_Store
