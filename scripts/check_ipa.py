@@ -5,7 +5,7 @@ import zipfile
 
 path = sys.argv[1]
 with zipfile.ZipFile(path) as ipa:
-    names = ipa.namelist()
+    names = set(ipa.namelist())
     apps = [n for n in names if n.startswith("Payload/") and n.endswith(".app/Info.plist") and ".appex/" not in n]
     if len(apps) != 1:
         raise SystemExit(f"Expected one top-level app Info.plist, found {len(apps)}")
@@ -33,4 +33,18 @@ with zipfile.ZipFile(path) as ipa:
     if not extension_plist.get("CFBundleIdentifier"):
         raise SystemExit("Extension Info.plist has no bundle identifier")
 
-print("IPA app executable, embedded extension executable, and extension point checks passed.")
+    required_resources = [
+        "manifest.json", "content.js", "policy.js", "styles.css",
+        "popup.html", "popup.js", "options.html", "options.js"
+    ]
+    missing = [resource for resource in required_resources if extension_root + resource not in names]
+    if missing:
+        raise SystemExit("Safari extension resources missing from IPA: " + ", ".join(missing))
+    manifest = __import__("json").loads(ipa.read(extension_root + "manifest.json"))
+    if manifest.get("manifest_version") != 3:
+        raise SystemExit("Embedded Safari extension manifest is not version 3")
+    if not any(item.get("run_at") == "document_start" and item.get("all_frames") is True
+               for item in manifest.get("content_scripts", [])):
+        raise SystemExit("Embedded extension is not configured for early all-frame injection")
+
+print("IPA app executable, extension executable, manifest, and required web resources checks passed.")
