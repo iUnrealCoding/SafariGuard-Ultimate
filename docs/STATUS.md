@@ -21,7 +21,7 @@ The repository now contains the native iOS container app, Safari Web Extension t
 - Comprehensive detection of CSS backgrounds in external stylesheets, closed shadow roots, or inaccessible cross-origin content.
 - Physical iPhone installation and Safari extension activation test.
 
-Strict mode is intentionally broad: it covers detected media instead of claiming a model can distinguish prohibited clothing from ordinary clothing. Adult mode currently leaves ordinary images visible and is not equivalent to a working adult-content classifier.
+Strict mode is intentionally broad: it covers detected media instead of claiming a model can distinguish prohibited clothing from ordinary clothing. Adult mode also covers unclassified images. No validated local image classifier is integrated, so the two modes currently share conservative media coverage.
 
 ## Build status
 
