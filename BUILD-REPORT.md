@@ -1,6 +1,6 @@
 # Build report
 
-The latest source commit was successfully built by GitHub Actions and published as release **ipa-41**.
+The latest source commit was successfully built by GitHub Actions and published as a GitHub Release. The IPA validation now checks both executables, the Safari extension point, manifest version, early all-frame injection, and required web resources.
 
 - JavaScript dependencies installed successfully.
 - Policy unit tests passed.
@@ -12,7 +12,7 @@ The latest source commit was successfully built by GitHub Actions and published 
 - The IPA validator confirmed the app executable, embedded extension executable, and Safari Web Extension point.
 - GitHub Actions uploaded the IPA artifact and published the GitHub Release.
 
-[Download the ipa-41 unsigned IPA](https://github.com/iUnrealCoding/SafariGuard-Ultimate/releases/download/ipa-41/SafariGuard-unsigned.ipa)
+[Download the latest unsigned IPA](https://github.com/iUnrealCoding/SafariGuard-Ultimate/releases/latest/download/SafariGuard-unsigned.ipa)
 
 ## Implemented in this source
 
