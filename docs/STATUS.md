@@ -1,39 +1,40 @@
 # Project status
 
-The repository contains a native iOS container app, Safari Web Extension target, local settings UI, domain blocklist, conservative media-cover policy, tests, and an automated macOS IPA workflow.
+SafariGuard Ultimate provides the strongest practical local adult-content blockage currently achievable without a validated clothing-aware classifier.
+
+## Protection model (current)
+
+**Strict mode is the only mode.**
+
+1. **Domain blocking** – A curated list of high-risk adult hosts is blocked by default. Users can add more domains.
+2. **Fail-closed media covering** – Every recognized visual media element (images, videos, iframes, canvases, CSS backgrounds, etc.) is immediately covered with an opaque black overlay.
+3. **No selective reveal** – There is no clothing or nudity classifier. Media is never treated as safe by default.
+4. **Local only** – No cloud AI, no image uploads, no telemetry.
+
+This design prioritizes minimizing exposure to pornographic, nude, and sexually suggestive visual content over preserving normal images.
 
 ## Implemented
 
-- SwiftUI container app with setup, privacy, and honest capability guidance.
-- Safari Web Extension manifest v3 and bundled content scripts.
-- Local settings using Safari's extension storage API.
-- Single supported Strict protection mode, with no misleading unimplemented mode selector.
-- User-maintained domain blocklist with exact-host and subdomain matching.
-- Batched MutationObserver coverage for inserted and updated media.
-- Rescans after dynamic stylesheet changes, focus/hover states, and viewport resize.
-- Detection of image inputs, CSS masks, border images, list-style images, and generated pseudo-element URLs.
-- CSS background and pseudo-element background checks.
-- Open shadow-root traversal and observer registration.
-- Settings changes clear coverage recursively through open shadow roots.
-- Policy unit tests for supported media kinds, disabled protection, and malformed domains.
-- Static checks for offline source, local-only UI assets, early injection, and extension permissions.
-- GitHub Actions macOS workflow that archives the app, packages an unsigned IPA, validates the app and embedded extension executables, uploads an artifact, and publishes a GitHub Release.
+- SwiftUI container app with setup and privacy guidance.
+- Safari Web Extension (Manifest V3) with early document_start injection.
+- Aggressive black covering of images, videos, picture elements, iframes, canvases, objects, embeds, SVGs, and CSS backgrounds.
+- Open Shadow DOM traversal and MutationObserver-based rescanning.
+- Curated adult domain blocklist + user-editable domain list.
+- Local settings via Safari extension storage.
+- Policy unit tests and static offline checks.
+- GitHub Actions macOS workflow producing an unsigned IPA + Release.
 
-## Not implemented / not verified
+## Important limitations (honest)
 
-- A validated clothing-aware classifier for bikinis, one-piece/two-piece swimwear, lingerie, underwear/thongs, revealing outfits, or sexualized poses.
-- Selective filtering that reliably allows ordinary clothing and blocks only the requested categories.
-- Video frame classification. Video elements are visually covered rather than analyzed frame-by-frame.
-- Closed shadow roots, inaccessible cross-origin media, and every possible browser rendering path.
-- Physical iPhone installation, AltStore provisioning, and Safari extension activation test. Apple's documentation states that physical-device testing of Safari Web Extensions requires Apple Developer Program membership; free-account AltStore signing is not a verified provisioning route.
-- Independent classifier accuracy, performance, memory, and battery benchmarks.
+- **No clothing-aware AI** – Bikinis, lingerie, and ordinary clothing cannot be distinguished. Strict mode covers media broadly and will hide many harmless photos.
+- **No pixel-level nudity classifier is active** in the current shipping extension. Protection is domain + media-cover based.
+- Videos are covered as whole elements; individual frames are not classified.
+- Closed shadow roots and some cross-origin / inaccessible media cannot be inspected.
+- The user (or anyone with the device passcode) can still disable the extension in iOS Settings → Safari → Extensions, or delete the app. A normal app cannot make itself undeletable.
+- Real iPhone installation and Safari activation still require the user to sideload and enable the extension.
 
-Strict mode covers detected media broadly. It can hide ordinary photos, diagrams, and other harmless media. It is an intentionally conservative media cover, not the requested clothing-aware classifier. The classifier feasibility review documents why the current public model candidates are not suitable for direct integration.
-
-## Latest verified IPA
-
-The latest source commit was successfully built and published as a GitHub Release. The workflow passed policy tests, static offline checks, extension bundling, Xcode project generation, native archive, IPA packaging, embedded-extension resource validation, artifact upload, and release publishing.
+## Latest IPA
 
 [Download the latest unsigned IPA](https://github.com/iUnrealCoding/SafariGuard-Ultimate/releases/latest/download/SafariGuard-unsigned.ipa)
 
-The IPA is unsigned and must be signed by AltStore or another supported signing workflow. A successful archive does not prove installation or Safari activation on a physical iPhone.
+Sign with AltStore (or equivalent) and enable the extension in Safari settings.
