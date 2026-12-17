@@ -1,7 +1,36 @@
 import { readFile, access } from "node:fs/promises";
+
 const manifest = JSON.parse(await readFile("extension/manifest.json", "utf8"));
 if (manifest.manifest_version !== 3) throw new Error("Manifest must be v3");
-for (const path of ["extension/content.js", "extension/policy.js", "extension/styles.css", "extension/popup.html", "extension/options.html"]) await access(path);
-const source = await readFile("extension/content.js", "utf8");
-if (/https?:\/\//i.test(source)) throw new Error("Unexpected hard-coded network URL");
-console.log("Static offline checks passed.");
+if (!manifest.permissions.includes("storage")) throw new Error("Extension storage permission is required");
+if (!manifest.host_permissions.includes("<all_urls>")) throw new Error("All-sites permission is required for user-requested site-wide filtering");
+if (!manifest.content_scripts.some(script => script.run_at === "document_start" && script.all_frames === true)) {
+  throw new Error("Content script must run early in all accessible frames");
+}
+
+for (const path of [
+  "extension/content.js", "extension/policy.js", "extension/styles.css",
+  "extension/popup.html", "extension/popup.js", "extension/options.html", "extension/options.js"
+]) await access(path);
+
+for (const path of ["extension/content.js", "extension/popup.js", "extension/options.js", "extension/policy.js"]) {
+  const source = await readFile(path, "utf8");
+  if (/\b(fetch|XMLHttpRequest|WebSocket|EventSource)\b|\bsendBeacon\s*\(/.test(source)) {
+    throw new Error(`Unexpected network-capable API in offline extension source: ${path}`);
+  }
+}
+
+for (const path of ["extension/popup.html", "extension/options.html"]) {
+  const html = await readFile(path, "utf8");
+  if (/<(?:script|link)[^>]+(?:src|href)=["']https?:/i.test(html)) {
+    throw new Error(`Remote script or stylesheet is not allowed: ${path}`);
+  }
+}
+
+const popup = await readFile("extension/popup.html", "utf8");
+const options = await readFile("extension/options.html", "utf8");
+if (!/value="adult" disabled/.test(popup) || !/value="adult" disabled/.test(options)) {
+  throw new Error("Unimplemented Adult mode must remain disabled in the UI");
+}
+
+console.log("Static offline, permissions, early-injection, and unsupported-mode checks passed.");
