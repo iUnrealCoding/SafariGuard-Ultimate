@@ -59,7 +59,7 @@ import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked, shouldCoverMedia 
   }
 
   function scheduleScan(node) {
-    if (node instanceof Element || node instanceof ShadowRoot) pendingScans.add(node);
+    if (node === document || node instanceof Element || node instanceof ShadowRoot) pendingScans.add(node);
     if (scanFramePending) return;
     scanFramePending = true;
     window.requestAnimationFrame(() => {
