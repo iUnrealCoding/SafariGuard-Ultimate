@@ -29,8 +29,11 @@ for (const path of ["extension/popup.html", "extension/options.html"]) {
 
 const popup = await readFile("extension/popup.html", "utf8");
 const options = await readFile("extension/options.html", "utf8");
-if (!/value="adult" disabled/.test(popup) || !/value="adult" disabled/.test(options)) {
-  throw new Error("Unimplemented Adult mode must remain disabled in the UI");
+if (/<select[^>]+id=["']mode["']/.test(popup) || /<select[^>]+id=["']mode["']/.test(options)) {
+  throw new Error("Unsupported filtering modes must not be exposed in the UI");
+}
+if (!/Protection mode:<\/strong> Strict/.test(popup) || !/Protection mode:<\/strong> Strict/.test(options)) {
+  throw new Error("The supported Strict mode must be clearly identified");
 }
 
 console.log("Static offline, permissions, early-injection, and unsupported-mode checks passed.");
