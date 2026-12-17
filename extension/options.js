@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, normalizeSettings } from "./policy.js";
+import { DEFAULT_SETTINGS, normalizeSettings, normalizeDomain } from "./policy.js";
 
 const enabled = document.querySelector("#enabled");
 const domains = document.querySelector("#domains");
@@ -15,6 +15,8 @@ async function init() {
   } catch {
     status.textContent = "Could not load settings. Check Safari extension permissions.";
     saveButton.disabled = true;
+    enabled.disabled = true;
+    domains.disabled = true;
   }
 }
 
@@ -22,12 +24,16 @@ saveButton.addEventListener("click", async () => {
   saveButton.disabled = true;
   status.textContent = "Saving…";
   try {
+    const entries = domains.value.split(/\r?\n/);
+    const invalidCount = entries.filter(value => value.trim() && !normalizeDomain(value)).length;
     const settings = normalizeSettings({
       enabled: enabled.checked,
-      blockedDomains: domains.value.split(/\r?\n/)
+      blockedDomains: entries
     });
     await browser.storage.local.set({ settings });
-    status.textContent = "Saved on this device.";
+    status.textContent = invalidCount
+      ? `Saved. Ignored ${invalidCount} invalid domain entr${invalidCount === 1 ? "y" : "ies"}.`
+      : "Saved on this device.";
   } catch {
     status.textContent = "Could not save settings. Try again.";
   } finally {

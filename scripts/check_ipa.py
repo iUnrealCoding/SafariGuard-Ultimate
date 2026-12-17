@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import json
 import plistlib
 import sys
 import zipfile
@@ -27,22 +28,23 @@ with zipfile.ZipFile(path) as ipa:
     extension_executable = extension_plist.get("CFBundleExecutable")
     if not extension_executable or extension_root + extension_executable not in names:
         raise SystemExit("Safari extension executable is missing from IPA")
-    point = extension_plist.get("NSExtension", {}).get("NSExtensionPointIdentifier")
-    if point != "com.apple.Safari.web-extension":
-        raise SystemExit(f"Unexpected extension point: {point!r}")
+    if extension_plist.get("NSExtension", {}).get("NSExtensionPointIdentifier") != "com.apple.Safari.web-extension":
+        raise SystemExit("Embedded extension point is not Safari Web Extension")
     if not extension_plist.get("CFBundleIdentifier"):
         raise SystemExit("Extension Info.plist has no bundle identifier")
 
-    required_resources = [
-        "manifest.json", "content.js", "policy.js", "styles.css",
+    required = [
+        "manifest.json", "content.js", "policy.js", "styles.css", "ui.css",
         "popup.html", "popup.js", "options.html", "options.js"
     ]
-    missing = [resource for resource in required_resources if extension_root + resource not in names]
+    missing = [resource for resource in required if extension_root + resource not in names]
     if missing:
         raise SystemExit("Safari extension resources missing from IPA: " + ", ".join(missing))
-    manifest = __import__("json").loads(ipa.read(extension_root + "manifest.json"))
+    manifest = json.loads(ipa.read(extension_root + "manifest.json"))
     if manifest.get("manifest_version") != 3:
         raise SystemExit("Embedded Safari extension manifest is not version 3")
+    if not manifest.get("host_permissions") or "<all_urls>" not in manifest["host_permissions"]:
+        raise SystemExit("Embedded extension does not request site access")
     if not any(item.get("run_at") == "document_start" and item.get("all_frames") is True
                for item in manifest.get("content_scripts", [])):
         raise SystemExit("Embedded extension is not configured for early all-frame injection")

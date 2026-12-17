@@ -4,7 +4,8 @@ import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked, shouldCoverMedia 
   const COVER = "sg-covered";
   let settings = normalizeSettings(DEFAULT_SETTINGS);
   const observedRoots = new WeakSet();
-  const selector = "img,picture,video,audio,iframe,canvas,object,embed,svg";
+  const pendingScans = new Set();
+  let scanFramePending = false;
 
   function cover(element) {
     if (!(element instanceof Element) || element.dataset.safariguardCovered === "true") return;
@@ -17,7 +18,7 @@ import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked, shouldCoverMedia 
       try {
         if (getComputedStyle(element, pseudo).backgroundImage !== "none") return true;
       } catch {
-        // If computed style is inaccessible, leave the element to its media selector.
+        // If computed style is inaccessible, keep scanning its explicit media type.
       }
     }
     return false;
@@ -38,18 +39,40 @@ import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked, shouldCoverMedia 
     return "";
   }
 
+  function scheduleScan(node) {
+    if (node instanceof Element || node instanceof ShadowRoot) pendingScans.add(node);
+    if (scanFramePending) return;
+    scanFramePending = true;
+    window.requestAnimationFrame(() => {
+      scanFramePending = false;
+      const batch = [...pendingScans];
+      pendingScans.clear();
+      // Collapse mutation storms into one pass rather than repeatedly rescanning
+      // the same large page during a framework render.
+      if (batch.length > 24) {
+        scan();
+        return;
+      }
+      for (const root of batch) scan(root);
+    });
+  }
+
   function observe(root) {
     if (observedRoots.has(root)) return;
     observedRoots.add(root);
     try {
       const observer = new MutationObserver(records => {
         for (const record of records) {
-          if (record.type === "attributes") scan(record.target);
-          for (const node of record.addedNodes) if (node instanceof Element) scan(node);
+          if (record.type === "attributes") scheduleScan(record.target);
+          for (const node of record.addedNodes) {
+            if (node instanceof Element) scheduleScan(node);
+          }
         }
       });
       observer.observe(root, {
-        subtree: true, childList: true, attributes: true,
+        subtree: true,
+        childList: true,
+        attributes: true,
         attributeFilter: ["src", "srcset", "style", "class"]
       });
     } catch {
@@ -115,7 +138,7 @@ import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked, shouldCoverMedia 
 
   window.addEventListener("load", () => scan(), { once: true });
   document.addEventListener("DOMContentLoaded", () => scan(), { once: true });
-  // Apply the conservative default immediately while local preferences load.
+  // Apply conservative defaults immediately, before asynchronous storage access.
   scan();
   load();
 })();

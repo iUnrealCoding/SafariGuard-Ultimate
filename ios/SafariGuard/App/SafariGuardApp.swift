@@ -27,11 +27,11 @@ struct ContentView: View {
 
                     GroupBox {
                         VStack(alignment: .leading, spacing: 8) {
-                            Label("Protection status", systemImage: "shield.lefthalf.filled")
+                            Label("Extension activation", systemImage: "shield.lefthalf.filled")
                                 .font(.headline)
-                            Text("Safari extension installed")
+                            Text("Activation has not been verified by this app.")
                                 .font(.subheadline.weight(.semibold))
-                            Text("This app cannot read Safari's extension toggle directly. Confirm that SafariGuard is enabled in iOS Settings.")
+                            Text("Open iOS Settings → Apps → Safari → Extensions. Enable SafariGuard and grant website access. Safari does not expose the extension's enabled state to this container app.")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
@@ -41,10 +41,10 @@ struct ContentView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Setup")
                             .font(.title2.bold())
-                        setupStep("1", "Open Settings → Apps → Safari → Extensions.")
-                        setupStep("2", "Enable SafariGuard and grant website access.")
-                        setupStep("3", "Open Safari, tap the page menu, then SafariGuard to open its controls.")
-                        setupStep("4", "Use Settings and blocked sites to maintain your domain blocklist.")
+                        setupStep("1", "Open Settings → Apps → Safari → Extensions and enable SafariGuard.")
+                        setupStep("2", "In Safari, open the More menu and select SafariGuard.")
+                        setupStep("3", "Grant access to the sites you want protected. Choose access for all websites if Safari offers that option.")
+                        setupStep("4", "Open SafariGuard's Settings and blocked sites page to maintain your domain blocklist.")
                     }
 
                     GroupBox {
