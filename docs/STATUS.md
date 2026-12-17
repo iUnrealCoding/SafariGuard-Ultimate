@@ -9,7 +9,9 @@ The repository contains a native iOS container app, Safari Web Extension target,
 - Local settings using Safari's extension storage API.
 - Single supported Strict protection mode, with no misleading unimplemented mode selector.
 - User-maintained domain blocklist with exact-host and subdomain matching.
-- MutationObserver coverage for inserted and updated media.
+- Batched MutationObserver coverage for inserted and updated media.
+- Rescans after dynamic stylesheet changes, focus/hover states, and viewport resize.
+- Detection of image inputs, CSS masks, border images, list-style images, and generated pseudo-element URLs.
 - CSS background and pseudo-element background checks.
 - Open shadow-root traversal and observer registration.
 - Settings changes clear coverage recursively through open shadow roots.

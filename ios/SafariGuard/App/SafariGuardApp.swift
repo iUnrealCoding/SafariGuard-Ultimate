@@ -62,7 +62,7 @@ struct ContentView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Label("Privacy", systemImage: "lock.shield")
                             .font(.headline)
-                        Text("Page media is processed locally by the extension. The current build does not send images to a remote classifier or include analytics telemetry.")
+                        Text("Page content is inspected locally only to locate supported media elements and apply cover styling. This build does not analyze image pixels with an AI classifier, send page media to a remote service, or include analytics telemetry.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }

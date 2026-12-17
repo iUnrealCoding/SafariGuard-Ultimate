@@ -18,11 +18,13 @@ The latest source commit was successfully built by GitHub Actions and published 
 
 - Fail-closed media policy routed through a tested helper.
 - Immediate conservative coverage while local preferences load.
-- Dynamic media and open Shadow DOM scanning.
+- Batched dynamic media scanning and open Shadow DOM traversal.
+- Rescans for dynamic stylesheets, hover/focus states, and viewport changes.
+- Detection of image inputs and additional CSS-generated image surfaces.
 - CSS background and pseudo-element background checks.
 - Local settings persistence with error handling.
 - Simplified UI that exposes only the implemented Strict mode.
-- Better iOS setup and privacy guidance.
+- Better iOS setup and privacy guidance. Privacy copy now clarifies that no AI image-pixel inference is active.
 - Offline/source validation and policy tests.
 - Classifier feasibility review documenting why available public models are not safe substitutes for the requested arbitrary-web-image classifier.
 

@@ -13,10 +13,25 @@ import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked, shouldCoverMedia 
     element.classList.add(COVER);
   }
 
+  function isStylesheetNode(node) {
+    if (!(node instanceof Element)) return false;
+    const tag = node.tagName.toLowerCase();
+    return tag === "style" || (tag === "link" && node.relList.contains("stylesheet"));
+  }
+
   function hasBackgroundImage(element) {
     for (const pseudo of [null, "::before", "::after"]) {
       try {
-        if (getComputedStyle(element, pseudo).backgroundImage !== "none") return true;
+        const style = getComputedStyle(element, pseudo);
+        const generatedImage = pseudo && /^url\(/i.test(style.content || "");
+        if (
+          style.backgroundImage !== "none" ||
+          style.maskImage !== "none" ||
+          style.webkitMaskImage !== "none" ||
+          style.borderImageSource !== "none" ||
+          style.listStyleImage !== "none" ||
+          generatedImage
+        ) return true;
       } catch {
         // If computed style is inaccessible, keep scanning its explicit media type.
       }
@@ -27,7 +42,7 @@ import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked, shouldCoverMedia 
   function kindFor(element, background) {
     if (background) return "background";
     const tag = element.tagName.toLowerCase();
-    if (tag === "img") return "image";
+    if (tag === "img" || (tag === "input" && element.type === "image")) return "image";
     if (tag === "picture") return "picture";
     if (tag === "video") return "video";
     if (tag === "audio") return "audio";
@@ -47,8 +62,6 @@ import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked, shouldCoverMedia 
       scanFramePending = false;
       const batch = [...pendingScans];
       pendingScans.clear();
-      // Collapse mutation storms into one pass rather than repeatedly rescanning
-      // the same large page during a framework render.
       if (batch.length > 24) {
         scan();
         return;
@@ -63,17 +76,26 @@ import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked, shouldCoverMedia 
     try {
       const observer = new MutationObserver(records => {
         for (const record of records) {
-          if (record.type === "attributes") scheduleScan(record.target);
+          if (record.type === "attributes") {
+            if (isStylesheetNode(record.target)) scheduleScan(document);
+            else scheduleScan(record.target);
+          }
+          if (record.type === "characterData" && record.target.parentElement?.tagName === "STYLE") {
+            scheduleScan(document);
+          }
           for (const node of record.addedNodes) {
-            if (node instanceof Element) scheduleScan(node);
+            if (!(node instanceof Element)) continue;
+            if (isStylesheetNode(node)) scheduleScan(document);
+            else scheduleScan(node);
           }
         }
       });
       observer.observe(root, {
         subtree: true,
         childList: true,
+        characterData: true,
         attributes: true,
-        attributeFilter: ["src", "srcset", "style", "class"]
+        attributeFilter: ["src", "srcset", "style", "class", "href", "rel", "media"]
       });
     } catch {
       // Closed or inaccessible roots cannot be observed by a page script.
@@ -136,9 +158,14 @@ import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked, shouldCoverMedia 
     }
   });
 
+  document.addEventListener("load", event => {
+    if (isStylesheetNode(event.target)) scheduleScan(document);
+  }, true);
+  document.addEventListener("pointerover", event => scheduleScan(event.target), true);
+  document.addEventListener("focusin", event => scheduleScan(event.target), true);
+  window.addEventListener("resize", () => scheduleScan(document), { passive: true });
   window.addEventListener("load", () => scan(), { once: true });
   document.addEventListener("DOMContentLoaded", () => scan(), { once: true });
-  // Apply conservative defaults immediately, before asynchronous storage access.
   scan();
   load();
 })();
