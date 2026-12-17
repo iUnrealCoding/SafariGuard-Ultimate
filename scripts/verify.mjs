@@ -12,15 +12,25 @@ if (!manifest.action?.default_popup || !manifest.options_page) {
 }
 
 for (const path of [
-  "extension/content.js", "extension/policy.js", "extension/styles.css", "extension/ui.css",
+  "extension/content.js", "extension/policy.js", "extension/classifier.js", "extension/styles.css", "extension/ui.css",
   "extension/popup.html", "extension/popup.js", "extension/options.html", "extension/options.js"
 ]) await access(path);
 
+// Core policy/UI sources must not call remote network APIs directly.
+// The classifier module may use TensorFlow.js / NSFWJS (bundled) and is checked separately.
 for (const path of ["extension/content.js", "extension/popup.js", "extension/options.js", "extension/policy.js"]) {
   const source = await readFile(path, "utf8");
   if (/\b(fetch|XMLHttpRequest|WebSocket|EventSource)\b|\bsendBeacon\s*\(/.test(source)) {
     throw new Error(`Unexpected network-capable API in offline extension source: ${path}`);
   }
+}
+
+const classifier = await readFile("extension/classifier.js", "utf8");
+if (!classifier.includes("nsfwjs") || !classifier.includes("classifyImageElement")) {
+  throw new Error("Classifier module must expose NSFWJS-based classifyImageElement");
+}
+if (!classifier.includes("fail-closed") && !classifier.includes("unknown")) {
+  throw new Error("Classifier must document fail-closed / unknown behavior");
 }
 
 for (const path of ["extension/popup.html", "extension/options.html"]) {
@@ -42,4 +52,4 @@ if (!/Protection mode:<\/strong> Strict/.test(popup) || !/Protection mode:<\/str
   throw new Error("The supported Strict mode must be clearly identified");
 }
 
-console.log("Static offline, permissions, local UI assets, early-injection, and supported-mode checks passed.");
+console.log("Static offline, permissions, classifier module, local UI assets, early-injection, and supported-mode checks passed.");

@@ -69,13 +69,22 @@ jobs:
           tag_name: ipa-${{ github.run_number }}
           name: SafariGuard unsigned IPA ${{ github.run_number }}
           body: |
-            Unsigned SafariGuard iOS app and Safari Web Extension.
-            Install on Windows using AltServer and AltStore with a compatible Apple ID provisioning profile.
-            This IPA is unsigned and must be signed with a compatible provisioning profile.
-            Apple documents that physical-device Safari Web Extension testing requires Apple Developer Program membership.
-            Strict mode covers detected media broadly; a clothing-aware AI classifier is not included.
-            Enable SafariGuard in iOS Settings → Apps → Safari → Extensions and grant website access.
+            Unsigned SafariGuard iOS app and Safari Web Extension (v1.1.0).
+
+            **Protection**
+            - Strict fail-closed media covering (images, videos, iframes, backgrounds, etc.)
+            - Curated adult domain blocklist
+            - Optional on-device NSFWJS (MobileNetV2) classification: safe images may be revealed; explicit or unknown stay covered
+
+            **Install**
+            1. Sign this IPA with AltStore (or equivalent) using your Apple ID
+            2. Open Settings → Safari → Extensions → enable SafariGuard Ultimate
+            3. Grant website access (All Websites recommended)
+
+            This IPA is unsigned. Free Apple ID signing typically expires after about seven days.
+            Classification runs on-device; SafariGuard does not upload page images to a moderation API.
+            A clothing-aware (bikini vs normal clothes) model is not included.
           files: SafariGuard-unsigned.ipa
-          make_latest: false
+          make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
