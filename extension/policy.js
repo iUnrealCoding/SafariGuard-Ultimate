@@ -6,6 +6,7 @@ const MEDIA_KINDS = new Set([
 ]);
 
 export function normalizeSettings(input = {}) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) input = {};
   const mode = "strict";
   const blockedDomains = Array.isArray(input.blockedDomains)
     ? [...new Set(input.blockedDomains.map(normalizeDomain).filter(Boolean))]
