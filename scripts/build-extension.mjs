@@ -15,21 +15,24 @@ for (const entry of ["content", "popup", "options"]) {
     format: "iife",
     platform: "browser",
     target: ["safari15"],
-    // NSFWJS + TF.js are large; keep names readable for debugging.
     minify: entry !== "content",
     logLevel: "warning",
-    // Allow dynamic import of nsfwjs to be resolved at build time for content.
     mainFields: ["browser", "module", "main"]
   });
 }
 
 const manifest = JSON.parse(await readFile(resolve(out, "manifest.json"), "utf8"));
 if (manifest.manifest_version !== 3) throw new Error("Expected Safari Web Extension manifest v3");
-manifest.version = "1.1.0";
-manifest.description = "Local Safari media filter with fail-closed covering and optional on-device NSFWJS classification.";
+manifest.version = "1.2.0";
+manifest.description = "Maximum stacked local adult-content protection: fail-closed covering, NSFWJS classifier, domain lists, strictness presets.";
 await writeFile(resolve(out, "manifest.json"), JSON.stringify(manifest, null, 2));
 await writeFile(
   resolve(out, "BUILD-METADATA.json"),
-  JSON.stringify({ offline: true, classifier: "nsfwjs-mobilenetv2", version: "1.1.0" }, null, 2)
+  JSON.stringify({
+    offline: true,
+    classifier: "nsfwjs-mobilenetv2-multisignal",
+    version: "1.2.0",
+    strictnessDefault: "maximum"
+  }, null, 2)
 );
-console.log("Extension resources bundled and manifest validated (v1.1.0, NSFWJS)." );
+console.log("Extension resources bundled and manifest validated (v1.2.0 maximum stack).");

@@ -1,1 +1,41 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SafariGuard Settings</title><link rel="stylesheet" href="ui.css"></head><body><main><h1>Settings</h1><label><input id="enabled" type="checkbox"> Protection enabled</label><p class="mode"><strong>Protection mode:</strong> Strict</p><label for="domains">Blocked domains, one per line</label><textarea id="domains" rows="8" placeholder="example.com"></textarea><button id="save">Save settings</button><p id="status" role="status"></p><p class="note">Only Strict protection is available. It covers detected media broadly because no validated clothing-aware classifier is integrated. It may hide ordinary photos, diagrams, and other harmless media.</p></main><script type="module" src="options.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SafariGuard Settings</title>
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body>
+  <main>
+    <h1>Settings</h1>
+
+    <label><input id="enabled" type="checkbox"> Protection enabled</label>
+    <label><input id="classifierEnabled" type="checkbox"> Local NSFW classifier (reveal safe images)</label>
+
+    <p class="mode"><strong>Protection mode:</strong> Strict</p>
+
+    <label for="strictness">Classifier strictness</label>
+    <select id="strictness">
+      <option value="maximum">Maximum (default) — hardest to reveal</option>
+      <option value="balanced">Balanced</option>
+      <option value="soft">Soft — more images may appear</option>
+    </select>
+
+    <label for="domains">Blocked domains (one per line)</label>
+    <textarea id="domains" rows="6" placeholder="example.com"></textarea>
+
+    <label for="allowed">Allowed domains (skip covering, one per line)</label>
+    <textarea id="allowed" rows="4" placeholder="wikipedia.org"></textarea>
+
+    <button id="save">Save settings</button>
+    <p id="status" role="status"></p>
+
+    <p class="note">
+      Media starts covered (fail-closed). The local classifier may reveal images classified as safe.
+      Explicit, ambiguous, or unreadable media stay covered. Pair with iOS Screen Time and a DNS adult filter for stronger system-wide protection.
+    </p>
+  </main>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

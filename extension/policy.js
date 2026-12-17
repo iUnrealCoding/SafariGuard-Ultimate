@@ -1,16 +1,38 @@
-export const DEFAULT_SETTINGS = Object.freeze({
-  mode: "strict",
-  enabled: true,
-  // When true, attempt local NSFWJS classification and reveal only safe images.
-  // When false or when the model fails, all recognized media stays covered.
-  classifierEnabled: true,
-  thresholds: Object.freeze({
+/** Strictness presets for the local classifier. */
+export const STRICTNESS_PRESETS = Object.freeze({
+  maximum: Object.freeze({
+    porn: 0.35,
+    hentai: 0.35,
+    sexy: 0.45,
+    minSafeConfidence: 0.72,
+    // Extra combined signal: sum of explicit classes
+    combinedExplicit: 0.55
+  }),
+  balanced: Object.freeze({
     porn: 0.5,
     hentai: 0.5,
     sexy: 0.7,
-    minSafeConfidence: 0.55
+    minSafeConfidence: 0.55,
+    combinedExplicit: 0.75
   }),
-  // Curated high-risk adult hosts. Users can add more via options.
+  soft: Object.freeze({
+    porn: 0.65,
+    hentai: 0.65,
+    sexy: 0.85,
+    minSafeConfidence: 0.45,
+    combinedExplicit: 0.9
+  })
+});
+
+export const DEFAULT_SETTINGS = Object.freeze({
+  mode: "strict",
+  enabled: true,
+  classifierEnabled: true,
+  // Maximum is the default for strongest practical protection.
+  strictness: "maximum",
+  thresholds: STRICTNESS_PRESETS.maximum,
+  // Sites where covering is skipped (user-managed).
+  allowedDomains: [],
   blockedDomains: [
     "pornhub.com",
     "xvideos.com",
@@ -65,7 +87,30 @@ export const DEFAULT_SETTINGS = Object.freeze({
     "sex.com",
     "porn.com",
     "adultfriendfinder.com",
-    "ashleymadison.com"
+    "ashleymadison.com",
+    "pornhubpremium.com",
+    "brazzers.com",
+    "realitykings.com",
+    "bangbros.com",
+    "naughtyamerica.com",
+    "digitalplayground.com",
+    "youjizz.com",
+    "porntube.com",
+    "txxx.com",
+    "hclips.com",
+    "upornia.com",
+    "hotmovs.com",
+    "sxyprn.com",
+    "ixxx.com",
+    "porn300.com",
+    "hqcollect.net",
+    "javhd.com",
+    "missav.com",
+    "avgle.com",
+    "jable.tv",
+    "netflav.com",
+    "f95zone.to",
+    "reddit.com"
   ]
 });
 
@@ -80,30 +125,9 @@ function clamp01(value, fallback) {
   return Math.min(1, Math.max(0, n));
 }
 
-export function normalizeSettings(input = {}) {
-  if (!input || typeof input !== "object" || Array.isArray(input)) input = {};
-  // Strict is the only supported mode.
-  const mode = "strict";
-  const userDomains = Array.isArray(input.blockedDomains)
-    ? input.blockedDomains.map(normalizeDomain).filter(Boolean)
-    : [];
-  const blockedDomains = [...new Set([...DEFAULT_SETTINGS.blockedDomains, ...userDomains])];
-
-  const srcThresholds = input.thresholds && typeof input.thresholds === "object" ? input.thresholds : {};
-  const thresholds = {
-    porn: clamp01(srcThresholds.porn, DEFAULT_SETTINGS.thresholds.porn),
-    hentai: clamp01(srcThresholds.hentai, DEFAULT_SETTINGS.thresholds.hentai),
-    sexy: clamp01(srcThresholds.sexy, DEFAULT_SETTINGS.thresholds.sexy),
-    minSafeConfidence: clamp01(srcThresholds.minSafeConfidence, DEFAULT_SETTINGS.thresholds.minSafeConfidence)
-  };
-
-  return {
-    mode,
-    enabled: input.enabled !== false,
-    classifierEnabled: input.classifierEnabled !== false,
-    thresholds,
-    blockedDomains
-  };
+function normalizeStrictness(value) {
+  const key = String(value || "").toLowerCase();
+  return STRICTNESS_PRESETS[key] ? key : "maximum";
 }
 
 export function normalizeDomain(value) {
@@ -114,26 +138,72 @@ export function normalizeDomain(value) {
   return candidate;
 }
 
+function normalizeDomainList(list) {
+  if (!Array.isArray(list)) return [];
+  return [...new Set(list.map(normalizeDomain).filter(Boolean))];
+}
+
+export function normalizeSettings(input = {}) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) input = {};
+  const mode = "strict";
+  const strictness = normalizeStrictness(input.strictness);
+  const preset = STRICTNESS_PRESETS[strictness];
+  const srcThresholds = input.thresholds && typeof input.thresholds === "object" ? input.thresholds : {};
+
+  // Custom thresholds only apply if the user explicitly provided them AND
+  // strictness is not forcing a preset. For simplicity, preset always wins.
+  const thresholds = {
+    porn: clamp01(preset.porn, 0.35),
+    hentai: clamp01(preset.hentai, 0.35),
+    sexy: clamp01(preset.sexy, 0.45),
+    minSafeConfidence: clamp01(preset.minSafeConfidence, 0.72),
+    combinedExplicit: clamp01(
+      srcThresholds.combinedExplicit ?? preset.combinedExplicit,
+      preset.combinedExplicit
+    )
+  };
+
+  const userBlocked = normalizeDomainList(input.blockedDomains);
+  const blockedDomains = [...new Set([...DEFAULT_SETTINGS.blockedDomains, ...userBlocked])];
+  const allowedDomains = normalizeDomainList(input.allowedDomains).filter(
+    d => !blockedDomains.includes(d)
+  );
+
+  return {
+    mode,
+    enabled: input.enabled !== false,
+    classifierEnabled: input.classifierEnabled !== false,
+    strictness,
+    thresholds,
+    blockedDomains,
+    allowedDomains
+  };
+}
+
 export function domainIsBlocked(hostname, domains) {
   const host = String(hostname || "").toLowerCase().replace(/\.$/, "");
   return domains.some(domain => host === domain || host.endsWith("." + domain));
 }
 
+export function domainIsAllowed(hostname, domains) {
+  return domainIsBlocked(hostname, domains || []);
+}
+
 /**
- * Strict policy:
- * - Known adult domains → cover entire page
- * - Any recognized visual media → cover immediately
- * - Classifier (if enabled) may later reveal images classified as safe
- * - Unknown / failed classification stays covered (fail-closed)
+ * Cover decision:
+ * - disabled → never cover
+ * - allowed domain → never cover
+ * - blocked domain → cover
+ * - recognized media → cover (classifier may later reveal images)
  */
 export function shouldCoverMedia({ settings, hostname, mediaKind }) {
   const normalized = normalizeSettings(settings);
   if (!normalized.enabled) return false;
+  if (domainIsAllowed(hostname, normalized.allowedDomains)) return false;
   if (domainIsBlocked(hostname, normalized.blockedDomains)) return true;
   return MEDIA_KINDS.has(String(mediaKind || "").toLowerCase());
 }
 
-/** Whether an image classification decision allows revealing the cover. */
 export function shouldRevealFromClassification(decision) {
   return decision === "safe";
 }

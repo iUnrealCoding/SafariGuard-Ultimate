@@ -1,35 +1,31 @@
 /**
- * Local NSFW image classifier for SafariGuard.
- * Uses NSFWJS (MobileNetV2) via TensorFlow.js.
- * Fail-closed: any error, timeout, or unreadable image stays covered.
+ * Local multi-signal NSFW classifier (NSFWJS MobileNetV2).
+ * Fail-closed: errors, timeouts, unreadable images → "unknown" (stay covered).
  */
 
 const MODEL_ID = "MobileNetV2";
-const CLASSIFY_TIMEOUT_MS = 4000;
+const CLASSIFY_TIMEOUT_MS = 4500;
 const MAX_CONCURRENT = 2;
-const MAX_QUEUE = 40;
+const MAX_QUEUE = 48;
 const INPUT_SIZE = 224;
+const CACHE_LIMIT = 400;
 
-// Default thresholds (can be overridden by settings)
 export const DEFAULT_THRESHOLDS = Object.freeze({
-  porn: 0.5,
-  hentai: 0.5,
-  sexy: 0.7,
-  // Image is treated as safe only when Neutral or Drawing is dominant
-  // and explicit classes stay below their thresholds.
-  minSafeConfidence: 0.55
+  porn: 0.35,
+  hentai: 0.35,
+  sexy: 0.45,
+  minSafeConfidence: 0.72,
+  combinedExplicit: 0.55
 });
 
 let modelPromise = null;
 let modelFailed = false;
 let activeCount = 0;
 const queue = [];
-const resultCache = new Map(); // key -> "safe" | "block" | "unknown"
-const CACHE_LIMIT = 300;
+const resultCache = new Map();
 
 function cacheKey(src) {
   if (!src || typeof src !== "string") return "";
-  // Truncate very long data URLs
   return src.length > 512 ? src.slice(0, 256) + "#" + src.length : src;
 }
 
@@ -47,11 +43,8 @@ async function loadModel() {
   if (modelPromise) return modelPromise;
 
   modelPromise = (async () => {
-    // Dynamic import so the content script can still run if TF fails to load.
     const nsfwjs = await import("nsfwjs");
-    // Prefer WebGL / WASM backends that TensorFlow.js selects automatically.
-    const model = await nsfwjs.load(MODEL_ID);
-    return model;
+    return nsfwjs.load(MODEL_ID);
   })().catch(err => {
     modelFailed = true;
     modelPromise = null;
@@ -61,10 +54,6 @@ async function loadModel() {
   return modelPromise;
 }
 
-/**
- * Draw an <img> into a canvas for classification.
- * Returns null if the image cannot be read (CORS, not loaded, etc.).
- */
 function imageToCanvas(img) {
   if (!(img instanceof HTMLImageElement)) return null;
   if (!img.complete || img.naturalWidth < 8 || img.naturalHeight < 8) return null;
@@ -76,7 +65,6 @@ function imageToCanvas(img) {
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) return null;
 
-    // Letterbox into square
     const scale = Math.min(INPUT_SIZE / img.naturalWidth, INPUT_SIZE / img.naturalHeight);
     const w = Math.max(1, Math.round(img.naturalWidth * scale));
     const h = Math.max(1, Math.round(img.naturalHeight * scale));
@@ -85,8 +73,6 @@ function imageToCanvas(img) {
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, INPUT_SIZE, INPUT_SIZE);
     ctx.drawImage(img, x, y, w, h);
-
-    // Probe for tainted canvas (cross-origin without CORS)
     ctx.getImageData(0, 0, 1, 1);
     return canvas;
   } catch {
@@ -94,6 +80,13 @@ function imageToCanvas(img) {
   }
 }
 
+/**
+ * Multi-signal decision:
+ * 1) Any single explicit class over its threshold → block
+ * 2) Combined porn+hentai+sexy over combinedExplicit → block
+ * 3) Neutral/Drawing must clear minSafeConfidence → safe
+ * 4) Else unknown (fail-closed)
+ */
 function decideFromPredictions(predictions, thresholds) {
   const scores = {};
   for (const p of predictions || []) {
@@ -107,8 +100,14 @@ function decideFromPredictions(predictions, thresholds) {
   const sexy = scores.sexy || 0;
   const neutral = scores.neutral || 0;
   const drawing = scores.drawing || 0;
+  const combined = porn + hentai + sexy;
 
-  if (porn >= thresholds.porn || hentai >= thresholds.hentai || sexy >= thresholds.sexy) {
+  if (
+    porn >= thresholds.porn ||
+    hentai >= thresholds.hentai ||
+    sexy >= thresholds.sexy ||
+    combined >= (thresholds.combinedExplicit ?? 0.55)
+  ) {
     return "block";
   }
 
@@ -117,7 +116,6 @@ function decideFromPredictions(predictions, thresholds) {
     return "safe";
   }
 
-  // Ambiguous → keep covered
   return "unknown";
 }
 
@@ -152,11 +150,6 @@ function pump(thresholds) {
   }
 }
 
-/**
- * Classify an HTMLImageElement.
- * Returns: "safe" | "block" | "unknown"
- * Always fail-closed on problems.
- */
 export function classifyImageElement(img, thresholds = DEFAULT_THRESHOLDS) {
   return new Promise(resolve => {
     if (!(img instanceof HTMLImageElement)) {
@@ -187,11 +180,7 @@ export function classifyImageElement(img, thresholds = DEFAULT_THRESHOLDS) {
       return;
     }
 
-    queue.push({
-      canvas,
-      key,
-      resolve
-    });
+    queue.push({ canvas, key, resolve });
     pump(thresholds);
   });
 }
@@ -200,9 +189,6 @@ export function isClassifierAvailable() {
   return !modelFailed;
 }
 
-/** Prefetch model so first real image is faster. Safe to call multiple times. */
 export function warmClassifier() {
-  loadModel().catch(() => {
-    // fail-closed; modelFailed is set inside loadModel
-  });
+  loadModel().catch(() => {});
 }

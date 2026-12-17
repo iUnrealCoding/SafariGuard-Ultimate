@@ -1,4 +1,11 @@
-import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked, shouldCoverMedia, shouldRevealFromClassification } from "./policy.js";
+import {
+  DEFAULT_SETTINGS,
+  normalizeSettings,
+  domainIsBlocked,
+  domainIsAllowed,
+  shouldCoverMedia,
+  shouldRevealFromClassification
+} from "./policy.js";
 import { classifyImageElement, warmClassifier, isClassifierAvailable } from "./classifier.js";
 
 (() => {
@@ -8,9 +15,11 @@ import { classifyImageElement, warmClassifier, isClassifierAvailable } from "./c
   const pendingScans = new Set();
   const classifyScheduled = new WeakSet();
   let scanFramePending = false;
+  let visibilityObserver = null;
 
   function cover(element) {
     if (!(element instanceof Element) || element.dataset.safariguardCovered === "true") return;
+    if (element.dataset.safariguardSafe === "true") return;
     element.dataset.safariguardCovered = "true";
     element.classList.add(COVER);
   }
@@ -45,9 +54,7 @@ import { classifyImageElement, warmClassifier, isClassifierAvailable } from "./c
           hasImageValue(style.listStyleImage) ||
           generatedImage
         ) return true;
-      } catch {
-        // If computed style is inaccessible, keep scanning its explicit media type.
-      }
+      } catch {}
     }
     return false;
   }
@@ -67,6 +74,47 @@ import { classifyImageElement, warmClassifier, isClassifierAvailable } from "./c
     return "";
   }
 
+  function ensureVisibilityObserver() {
+    if (visibilityObserver || typeof IntersectionObserver !== "function") return;
+    visibilityObserver = new IntersectionObserver(
+      entries => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const el = entry.target;
+          if (el instanceof HTMLImageElement) runClassify(el);
+          visibilityObserver.unobserve(el);
+        }
+      },
+      { root: null, rootMargin: "200px 0px", threshold: 0.01 }
+    );
+  }
+
+  async function runClassify(img) {
+    if (!(img instanceof HTMLImageElement)) return;
+    if (!settings.classifierEnabled || !isClassifierAvailable()) return;
+    if (img.dataset.safariguardSafe === "true") return;
+
+    if (!img.complete) {
+      await new Promise(resolve => {
+        const done = () => resolve();
+        img.addEventListener("load", done, { once: true });
+        img.addEventListener("error", done, { once: true });
+        setTimeout(done, 2500);
+      });
+    }
+
+    try {
+      const decision = await classifyImageElement(img, settings.thresholds);
+      if (shouldRevealFromClassification(decision)) {
+        uncover(img);
+        const picture = img.closest("picture");
+        if (picture) uncover(picture);
+      }
+    } catch {
+      // fail-closed
+    }
+  }
+
   function scheduleClassify(img) {
     if (!(img instanceof HTMLImageElement)) return;
     if (!settings.classifierEnabled || !isClassifierAvailable()) return;
@@ -74,30 +122,12 @@ import { classifyImageElement, warmClassifier, isClassifierAvailable } from "./c
     if (classifyScheduled.has(img)) return;
     classifyScheduled.add(img);
 
-    const run = async () => {
-      // Wait until the image has dimensions when possible
-      if (!img.complete) {
-        await new Promise(resolve => {
-          const done = () => resolve();
-          img.addEventListener("load", done, { once: true });
-          img.addEventListener("error", done, { once: true });
-          setTimeout(done, 2500);
-        });
-      }
-
-      const decision = await classifyImageElement(img, settings.thresholds);
-      if (shouldRevealFromClassification(decision)) {
-        uncover(img);
-        // Also uncover parent <picture> if this is the only meaningful content
-        const picture = img.closest("picture");
-        if (picture) uncover(picture);
-      }
-      // block / unknown → leave covered
-    };
-
-    run().catch(() => {
-      // fail-closed
-    });
+    ensureVisibilityObserver();
+    if (visibilityObserver) {
+      visibilityObserver.observe(img);
+    } else {
+      runClassify(img);
+    }
   }
 
   function scheduleScan(node) {
@@ -143,9 +173,7 @@ import { classifyImageElement, warmClassifier, isClassifierAvailable } from "./c
         attributes: true,
         attributeFilter: ["src", "srcset", "style", "class", "href", "rel", "media"]
       });
-    } catch {
-      // Closed or inaccessible roots cannot be observed by a page script.
-    }
+    } catch {}
   }
 
   function clearCovers(root = document) {
@@ -163,6 +191,12 @@ import { classifyImageElement, warmClassifier, isClassifierAvailable } from "./c
 
   function scan(root = document) {
     if (!settings.enabled) return;
+
+    if (domainIsAllowed(location.hostname, settings.allowedDomains)) {
+      clearCovers(root);
+      return;
+    }
+
     if (domainIsBlocked(location.hostname, settings.blockedDomains)) {
       cover(document.documentElement);
       return;
@@ -176,7 +210,6 @@ import { classifyImageElement, warmClassifier, isClassifierAvailable } from "./c
       const background = hasBackgroundImage(element);
       const mediaKind = kindFor(element, background);
       if (mediaKind && shouldCoverMedia({ settings, hostname: location.hostname, mediaKind })) {
-        // Never re-cover something already marked safe by the classifier
         if (element.dataset.safariguardSafe !== "true") {
           cover(element);
           if (mediaKind === "image" && element instanceof HTMLImageElement) {
@@ -217,9 +250,7 @@ import { classifyImageElement, warmClassifier, isClassifierAvailable } from "./c
 
   document.addEventListener("load", event => {
     if (isStylesheetNode(event.target)) scheduleScan(document);
-    if (event.target instanceof HTMLImageElement) {
-      scheduleScan(event.target);
-    }
+    if (event.target instanceof HTMLImageElement) scheduleScan(event.target);
   }, true);
   document.addEventListener("pointerover", event => scheduleScan(event.target), true);
   document.addEventListener("focusin", event => scheduleScan(event.target), true);

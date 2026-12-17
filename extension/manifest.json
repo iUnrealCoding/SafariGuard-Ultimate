@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "SafariGuard Ultimate",
-  "version": "1.1.0",
-  "description": "Local Safari media filter with fail-closed covering and optional on-device NSFWJS classification.",
+  "version": "1.2.0",
+  "description": "Maximum stacked local adult-content protection: fail-closed covering, NSFWJS classifier, domain lists, strictness presets.",
   "permissions": ["storage"],
   "host_permissions": ["<all_urls>"],
   "content_scripts": [
