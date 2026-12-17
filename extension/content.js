@@ -1,10 +1,10 @@
-import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked } from "./policy.js";
+import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked, shouldCoverMedia } from "./policy.js";
 
 (() => {
   const COVER = "sg-covered";
   let settings = normalizeSettings(DEFAULT_SETTINGS);
   const observedRoots = new WeakSet();
-  const selector = "img,picture,video,audio,iframe,canvas,object,embed,svg,[style*=background]";
+  const selector = "img,picture,video,audio,iframe,canvas,object,embed,svg";
 
   function cover(element) {
     if (!(element instanceof Element) || element.dataset.safariguardCovered === "true") return;
@@ -17,10 +17,25 @@ import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked } from "./policy.j
       try {
         if (getComputedStyle(element, pseudo).backgroundImage !== "none") return true;
       } catch {
-        return true;
+        // If computed style is inaccessible, leave the element to its media selector.
       }
     }
     return false;
+  }
+
+  function kindFor(element, background) {
+    if (background) return "background";
+    const tag = element.tagName.toLowerCase();
+    if (tag === "img") return "image";
+    if (tag === "picture") return "picture";
+    if (tag === "video") return "video";
+    if (tag === "audio") return "audio";
+    if (tag === "iframe") return "iframe";
+    if (tag === "canvas") return "canvas";
+    if (tag === "object") return "object";
+    if (tag === "embed") return "embed";
+    if (tag === "svg") return "svg";
+    return "";
   }
 
   function observe(root) {
@@ -38,7 +53,7 @@ import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked } from "./policy.j
         attributeFilter: ["src", "srcset", "style", "class"]
       });
     } catch {
-      // An inaccessible document/shadow root remains untrusted.
+      // Closed or inaccessible roots cannot be observed by a page script.
     }
   }
 
@@ -66,8 +81,9 @@ import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked } from "./policy.j
     if (root.querySelectorAll) elements.push(...root.querySelectorAll("*"));
 
     for (const element of elements) {
-      if (element.matches(selector)) cover(element);
-      if (hasBackgroundImage(element)) cover(element);
+      const background = hasBackgroundImage(element);
+      const mediaKind = kindFor(element, background);
+      if (mediaKind && shouldCoverMedia({ settings, hostname: location.hostname, mediaKind })) cover(element);
       if (element.shadowRoot) {
         observe(element.shadowRoot);
         scan(element.shadowRoot);
@@ -96,7 +112,6 @@ import { DEFAULT_SETTINGS, normalizeSettings, domainIsBlocked } from "./policy.j
     }
   });
 
-  // Re-scan after stylesheets and late-loading resources become available.
   window.addEventListener("load", () => scan(), { once: true });
   document.addEventListener("DOMContentLoaded", () => scan(), { once: true });
   load();
