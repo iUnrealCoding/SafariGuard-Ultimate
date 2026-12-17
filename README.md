@@ -1,37 +1,42 @@
 # SafariGuard Ultimate
 
-SafariGuard is an iOS app with a Safari Web Extension designed to hide potentially explicit or unwanted media while browsing.
+SafariGuard is an iPhone app containing a Safari Web Extension. Its purpose is to cover media that may be unwanted while browsing Safari.
 
-## Project goals
+## Build and install
 
-- Local-first processing. No cloud inference, telemetry, or media uploads.
-- Strict mode is fail-closed: media that cannot be safely evaluated remains covered.
-- Standard Adult mode blocks explicit nudity and pornography while allowing more non-explicit content.
-- User-managed domain blocklist and local preferences.
-- Safari-only filtering through Apple's Safari Web Extension APIs.
+This repository follows the release workflow used by [RepUno](https://github.com/iUnrealCoding/RepUno): every push to `main` runs the iOS build, and the workflow publishes an unsigned IPA as both an Actions artifact and a GitHub Release.
 
-## Current implementation status
+1. Open **Actions → SafariGuard unsigned IPA**.
+2. Download `SafariGuard-unsigned.ipa` from the latest successful run, or use the latest IPA release.
+3. On Windows, install AltServer, connect the iPhone, and use AltStore to sideload the IPA.
+4. Sign in with an Apple ID when AltStore asks. A free-account signature normally needs refreshing about every seven days.
 
-This repository is being developed. The current source includes the SwiftUI companion app, Safari Web Extension, local settings bridge, content filtering logic, policy tests, and a macOS build workflow.
+An unsigned IPA is not directly installable. AltStore must sign it. Safari Web Extensions also need to be enabled in iOS Settings → Apps → Safari → Extensions after installation.
 
-**Important limitations:** Strict mode currently hides image content rather than claiming to identify every prohibited clothing category. The integrated NSFW model is a broad adult-content classifier and is not a bikini, lingerie, or clothing classifier. Video is hidden rather than frame-classified. The project has not yet been verified in Xcode on a physical iPhone, and no installable signed IPA is published.
+## Protection behavior
 
-See [BUILD-REPORT.md](BUILD-REPORT.md), [LIMITATIONS.md](docs/LIMITATIONS.md), and [TESTING.md](docs/TESTING.md) for the exact validation state.
+The first production milestone uses conservative fail-closed behavior. Strict mode covers media by default rather than pretending a broad adult-content model can reliably identify swimwear, underwear, or revealing clothing. Unsupported media is not treated as safe. This is intentionally safer than making up classifier accuracy.
 
-## Build
+The project does not upload page media, call cloud inference APIs, or include telemetry. Extension preferences are stored locally by Safari.
 
-The iOS app and Safari extension require macOS with Xcode. The GitHub Actions workflow is intended to run the test suite, bundle the extension's local inference runtime, generate the Xcode project, and package an unsigned IPA artifact.
+## Platform limits
 
-An unsigned IPA is not directly installable. AltStore must sign it with a provisioning profile compatible with both the app and its Safari extension. The configured App Group entitlement must also be supported by that profile.
+The iOS app and Safari extension must be built on macOS with Xcode. Windows is for sideloading the resulting IPA, not compiling it. App Groups are deliberately not required by this initial build because free Apple ID provisioning does not support that entitlement.
 
-## Windows + AltStore
+## Repository map
 
-Windows can be used to install AltServer and sideload a compatible IPA, but it cannot compile the native iOS project. Build artifacts must first be produced by the macOS GitHub Actions runner.
+- `ios/`: SwiftUI container app, Safari Web Extension handler, and XcodeGen project.
+- `extension/`: Safari Web Extension manifest, scripts, popup, and options.
+- `scripts/`: extension build and validation helpers.
+- `tests/`: policy tests.
+- `.github/workflows/ios-ipa.yml`: macOS build, unsigned IPA packaging, artifact upload, and release publishing.
 
-## Privacy
+## Development
 
-The intended design performs inference locally and does not upload page media. Review [NETWORK-AUDIT.md](docs/NETWORK-AUDIT.md) for the current source-level network audit. That audit is not a substitute for runtime packet capture.
+```bash
+npm ci
+npm test
+npm run build
+```
 
-## License
-
-Model and dependency licenses are documented in [MODEL-LICENSES.md](docs/MODEL-LICENSES.md). Review those terms before redistribution.
+See [BUILD-REPORT.md](BUILD-REPORT.md) for what has and has not been verified. A green CI build is not a substitute for testing the extension on a physical iPhone.
