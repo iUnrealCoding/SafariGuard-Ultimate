@@ -5,7 +5,6 @@ export const STRICTNESS_PRESETS = Object.freeze({
     hentai: 0.35,
     sexy: 0.45,
     minSafeConfidence: 0.72,
-    // Extra combined signal: sum of explicit classes
     combinedExplicit: 0.55
   }),
   balanced: Object.freeze({
@@ -28,10 +27,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   mode: "strict",
   enabled: true,
   classifierEnabled: true,
-  // Maximum is the default for strongest practical protection.
   strictness: "maximum",
   thresholds: STRICTNESS_PRESETS.maximum,
-  // Sites where covering is skipped (user-managed).
   allowedDomains: [],
   blockedDomains: [
     "pornhub.com",
@@ -109,8 +106,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
     "avgle.com",
     "jable.tv",
     "netflav.com",
-    "f95zone.to",
-    "reddit.com"
+    "f95zone.to"
   ]
 });
 
@@ -150,8 +146,6 @@ export function normalizeSettings(input = {}) {
   const preset = STRICTNESS_PRESETS[strictness];
   const srcThresholds = input.thresholds && typeof input.thresholds === "object" ? input.thresholds : {};
 
-  // Custom thresholds only apply if the user explicitly provided them AND
-  // strictness is not forcing a preset. For simplicity, preset always wins.
   const thresholds = {
     porn: clamp01(preset.porn, 0.35),
     hentai: clamp01(preset.hentai, 0.35),
@@ -189,13 +183,6 @@ export function domainIsAllowed(hostname, domains) {
   return domainIsBlocked(hostname, domains || []);
 }
 
-/**
- * Cover decision:
- * - disabled → never cover
- * - allowed domain → never cover
- * - blocked domain → cover
- * - recognized media → cover (classifier may later reveal images)
- */
 export function shouldCoverMedia({ settings, hostname, mediaKind }) {
   const normalized = normalizeSettings(settings);
   if (!normalized.enabled) return false;

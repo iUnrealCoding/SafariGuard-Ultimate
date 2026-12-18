@@ -1,14 +1,21 @@
 /**
- * Local multi-signal NSFW classifier (NSFWJS MobileNetV2).
+ * Local multi-signal NSFW classifier.
+ * Model: NSFWJS MobileNetV2Mid (higher accuracy than MobileNetV2).
+ * Extra signal: URL/path keyword heuristics (fail-closed).
  * Fail-closed: errors, timeouts, unreadable images → "unknown" (stay covered).
  */
 
-const MODEL_ID = "MobileNetV2";
-const CLASSIFY_TIMEOUT_MS = 4500;
+const MODEL_ID = "MobileNetV2Mid";
+const CLASSIFY_TIMEOUT_MS = 5000;
 const MAX_CONCURRENT = 2;
 const MAX_QUEUE = 48;
 const INPUT_SIZE = 224;
 const CACHE_LIMIT = 400;
+
+// Conservative URL path heuristics used as an *additional* block signal.
+// Match only strong adult tokens in the image URL/path, not general English words.
+const URL_BLOCK_RE =
+  /(?:^|[\/._\-?&=])(?:porn|xxx|nsfw|nude|naked|hentai|onlyfans|fansly|xvideos|xnxx|pornhub|xhamster|redtube|spankbang|camgirl|sexact|explicit)(?:[\/._\-?&=]|$)/i;
 
 export const DEFAULT_THRESHOLDS = Object.freeze({
   porn: 0.35,
@@ -38,12 +45,25 @@ function remember(key, decision) {
   resultCache.set(key, decision);
 }
 
+function urlLooksExplicit(src) {
+  if (!src || typeof src !== "string") return false;
+  if (src.startsWith("data:")) return false;
+  try {
+    const u = new URL(src, location.href);
+    const hay = `${u.hostname}${u.pathname}${u.search}`;
+    return URL_BLOCK_RE.test(hay);
+  } catch {
+    return URL_BLOCK_RE.test(src);
+  }
+}
+
 async function loadModel() {
   if (modelFailed) throw new Error("model previously failed");
   if (modelPromise) return modelPromise;
 
   modelPromise = (async () => {
     const nsfwjs = await import("nsfwjs");
+    // MobileNetV2Mid: better accuracy, still small enough for on-device use.
     return nsfwjs.load(MODEL_ID);
   })().catch(err => {
     modelFailed = true;
@@ -73,6 +93,7 @@ function imageToCanvas(img) {
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, INPUT_SIZE, INPUT_SIZE);
     ctx.drawImage(img, x, y, w, h);
+    // Probe for tainted canvas (cross-origin without CORS)
     ctx.getImageData(0, 0, 1, 1);
     return canvas;
   } catch {
@@ -161,6 +182,13 @@ export function classifyImageElement(img, thresholds = DEFAULT_THRESHOLDS) {
     const key = cacheKey(src);
     if (key && resultCache.has(key)) {
       resolve(resultCache.get(key));
+      return;
+    }
+
+    // URL heuristic: strong adult tokens in the resource URL → block without ML
+    if (urlLooksExplicit(src)) {
+      remember(key, "block");
+      resolve("block");
       return;
     }
 

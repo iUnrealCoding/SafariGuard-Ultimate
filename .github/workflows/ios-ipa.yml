@@ -69,21 +69,23 @@ jobs:
           tag_name: ipa-${{ github.run_number }}
           name: SafariGuard unsigned IPA ${{ github.run_number }}
           body: |
-            Unsigned SafariGuard iOS app and Safari Web Extension (v1.1.0).
+            Unsigned SafariGuard iOS app and Safari Web Extension (**v1.3.0 best stack**).
 
-            **Protection**
-            - Strict fail-closed media covering (images, videos, iframes, backgrounds, etc.)
-            - Curated adult domain blocklist
-            - Optional on-device NSFWJS (MobileNetV2) classification: safe images may be revealed; explicit or unknown stay covered
+            **Stack**
+            - Fail-closed media covering
+            - Adult domain blocklist + allowlist
+            - URL/path adult-token heuristics
+            - On-device NSFWJS MobileNetV2Mid multi-signal classifier
+            - Strictness presets (Maximum default)
+            - Visible-only classification
 
             **Install**
-            1. Sign this IPA with AltStore (or equivalent) using your Apple ID
-            2. Open Settings → Safari → Extensions → enable SafariGuard Ultimate
-            3. Grant website access (All Websites recommended)
+            1. Sign this IPA with AltStore
+            2. Settings → Safari → Extensions → enable SafariGuard Ultimate
+            3. Grant website access
+            4. For strongest coverage: Screen Time Limit Adult Websites + family DNS
 
-            This IPA is unsigned. Free Apple ID signing typically expires after about seven days.
-            Classification runs on-device; SafariGuard does not upload page images to a moderation API.
-            A clothing-aware (bikini vs normal clothes) model is not included.
+            Classification runs on-device. Not clothing-aware. Not undeletable.
           files: SafariGuard-unsigned.ipa
           make_latest: true
         env:

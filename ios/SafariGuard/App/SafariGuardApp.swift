@@ -20,18 +20,16 @@ struct ContentView: View {
                             .foregroundStyle(.tint)
                         Text("SafariGuard Ultimate")
                             .font(.largeTitle.bold())
-                        Text("Private, on-device Safari media filtering")
+                        Text("Maximum stacked local Safari protection")
                             .font(.headline)
                             .foregroundStyle(.secondary)
                     }
 
                     GroupBox {
                         VStack(alignment: .leading, spacing: 8) {
-                            Label("Extension activation", systemImage: "shield.lefthalf.filled")
+                            Label("Activate the extension", systemImage: "shield.lefthalf.filled")
                                 .font(.headline)
-                            Text("Activation has not been verified by this app.")
-                                .font(.subheadline.weight(.semibold))
-                            Text("Open iOS Settings → Apps → Safari → Extensions. Enable SafariGuard and grant website access. Safari does not expose the extension's enabled state to this container app.")
+                            Text("Open Settings → Apps → Safari → Extensions, enable SafariGuard, and grant website access (All Websites recommended).")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
@@ -41,18 +39,18 @@ struct ContentView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Setup")
                             .font(.title2.bold())
-                        setupStep("1", "Open Settings → Apps → Safari → Extensions and enable SafariGuard.")
-                        setupStep("2", "In Safari, open the More menu and select SafariGuard.")
-                        setupStep("3", "Grant access to the sites you want protected. Choose access for all websites if Safari offers that option.")
-                        setupStep("4", "Open SafariGuard's Settings and blocked sites page to maintain your domain blocklist.")
+                        setupStep("1", "Enable SafariGuard in Safari Extensions and allow website access.")
+                        setupStep("2", "Keep Strictness on Maximum (default) in extension Settings.")
+                        setupStep("3", "Add extra adult domains to the blocklist if needed; use the allowlist only for trusted sites.")
+                        setupStep("4", "For strongest device-wide coverage, also enable Screen Time → Content & Privacy → Limit Adult Websites and a family DNS filter (for example Cloudflare 1.1.1.3 or CleanBrowsing).")
                     }
 
                     GroupBox {
                         VStack(alignment: .leading, spacing: 8) {
-                            Label("Current filtering behavior", systemImage: "eye.slash")
+                            Label("What this build does", systemImage: "eye.slash")
                                 .font(.headline)
-                            Text("Strict mode covers detected images, video, audio elements, frames, SVG, canvas, and CSS background media. It can hide ordinary photos and graphics.")
-                            Text("A validated clothing-aware classifier is not integrated. Bikinis, lingerie, underwear, and revealing outfits are not individually recognized yet. The app does not claim otherwise.")
+                            Text("Media starts covered (fail-closed). A local NSFWJS MobileNetV2Mid classifier may reveal images classified as safe. Explicit, ambiguous, or unreadable media stay covered. Adult domain lists and URL heuristics add extra signals.")
+                            Text("This is not clothing-aware (bikini vs ordinary clothes). It cannot make itself undeletable. Pair with Screen Time and DNS for maximum practical protection.")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
@@ -62,7 +60,7 @@ struct ContentView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Label("Privacy", systemImage: "lock.shield")
                             .font(.headline)
-                        Text("Page content is inspected locally only to locate supported media elements and apply cover styling. This build does not analyze image pixels with an AI classifier, send page media to a remote service, or include analytics telemetry.")
+                        Text("Classification runs on-device in the extension. SafariGuard does not upload page images to a moderation API. Model weights may be loaded by the NSFWJS runtime on first use unless fully vendored offline.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }

@@ -2,10 +2,13 @@
   background: #000 !important;
   background-image: none !important;
   color: transparent !important;
-  filter: brightness(0) !important;
+  border-color: #000 !important;
+  filter: brightness(0) contrast(0) !important;
   opacity: 1 !important;
   position: relative !important;
+  object-fit: cover !important;
 }
+
 .sg-covered::before {
   content: "" !important;
   position: absolute !important;
@@ -14,6 +17,22 @@
   background: #000 !important;
   pointer-events: auto !important;
 }
-html.sg-covered, body.sg-covered {
+
+/* Keep media boxes opaque even if the page fights with filters */
+img.sg-covered,
+video.sg-covered,
+picture.sg-covered,
+canvas.sg-covered,
+iframe.sg-covered,
+object.sg-covered,
+embed.sg-covered,
+svg.sg-covered {
+  background: #000 !important;
+  filter: brightness(0) !important;
+}
+
+html.sg-covered,
+body.sg-covered {
   min-height: 100% !important;
+  background: #000 !important;
 }

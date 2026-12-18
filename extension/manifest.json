@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "SafariGuard Ultimate",
-  "version": "1.2.0",
-  "description": "Maximum stacked local adult-content protection: fail-closed covering, NSFWJS classifier, domain lists, strictness presets.",
+  "version": "1.3.0",
+  "description": "Best practical stacked local adult-content protection: fail-closed covering, NSFWJS MobileNetV2Mid, URL heuristics, domain lists, strictness presets.",
   "permissions": ["storage"],
   "host_permissions": ["<all_urls>"],
   "content_scripts": [

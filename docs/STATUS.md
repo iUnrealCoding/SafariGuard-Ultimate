@@ -1,22 +1,20 @@
-# Project status — v1.2.0 maximum stack
-
-SafariGuard Ultimate stacks multiple local protections for the strongest practical Safari-only adult-content filter.
+# Project status — v1.3.0 best practical stack
 
 ## Stack (all active together)
 
 1. **Fail-closed media covering** — images, videos, iframes, canvases, backgrounds start black
-2. **Expanded adult domain blocklist** — known high-risk hosts fully covered
-3. **Allowlist** — optional sites that skip covering
-4. **Local NSFWJS classifier** — multi-signal (Porn / Hentai / Sexy + combined score)
-5. **Strictness presets** — Maximum (default) / Balanced / Soft
-6. **Visible-only classification** — IntersectionObserver prioritizes near-viewport images
-7. **Fail-closed on doubt** — unknown, timeout, CORS → stay covered
+2. **Expanded adult domain blocklist** — high-risk hosts fully covered
+3. **Allowlist** — optional trusted sites skip covering
+4. **URL/path heuristics** — strong adult tokens in image URLs block immediately
+5. **NSFWJS MobileNetV2Mid** — multi-signal local classifier (Porn / Hentai / Sexy + combined score)
+6. **Strictness presets** — Maximum (default) / Balanced / Soft
+7. **Visible-only classification** — IntersectionObserver prioritizes near-viewport images
 
-## Not included
+## Limits
 
-- Clothing-aware bikini vs normal clothes model
-- System-wide Screen Time or DNS (use those alongside this extension)
-- Undeletable / un-disableable protection on a normal iPhone
+- Not clothing-aware
+- Not undeletable
+- Pair with Screen Time + DNS for system-wide strength
 
 ## IPA
 

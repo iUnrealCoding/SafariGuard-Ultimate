@@ -33,8 +33,10 @@ with zipfile.ZipFile(path) as ipa:
     if not extension_plist.get("CFBundleIdentifier"):
         raise SystemExit("Extension Info.plist has no bundle identifier")
 
+    # After esbuild, classifier.js is bundled into content.js, but source-level resources
+    # still require the standard extension UI and style files.
     required = [
-        "manifest.json", "content.js", "policy.js", "styles.css", "ui.css",
+        "manifest.json", "content.js", "styles.css", "ui.css",
         "popup.html", "popup.js", "options.html", "options.js"
     ]
     missing = [resource for resource in required if extension_root + resource not in names]
@@ -49,4 +51,10 @@ with zipfile.ZipFile(path) as ipa:
                for item in manifest.get("content_scripts", [])):
         raise SystemExit("Embedded extension is not configured for early all-frame injection")
 
-print("IPA app executable, extension executable, manifest, and required web resources checks passed.")
+    content = ipa.read(extension_root + "content.js").decode("utf-8", errors="ignore")
+    if "sg-covered" not in content:
+        raise SystemExit("Bundled content script is missing cover class wiring")
+    if "MobileNetV2" not in content and "nsfwjs" not in content.lower():
+        raise SystemExit("Bundled content script does not appear to include the NSFW classifier")
+
+print("IPA app executable, extension executable, manifest, classifier bundle, and required web resources checks passed.")
