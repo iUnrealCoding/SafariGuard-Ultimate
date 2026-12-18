@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "SafariGuard Ultimate",
-  "version": "1.4.0",
-  "description": "Selective adult image blocking: cover briefly, classify, reveal safe images. Optional Sightengine cloud. Adult domains stay blocked.",
+  "version": "1.4.1",
+  "description": "Selective adult image blocking with optional Cloudflare Workers AI or Sightengine cloud classification.",
   "permissions": ["storage"],
   "host_permissions": ["<all_urls>"],
   "content_scripts": [

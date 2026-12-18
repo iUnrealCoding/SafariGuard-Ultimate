@@ -92,7 +92,6 @@ import { classifyImageElement, warmClassifier } from "./classifier.js";
   async function runClassify(img) {
     if (!(img instanceof HTMLImageElement)) return;
     if (!settings.classifierEnabled) {
-      // No classifier: in selective+reveal, show the image; otherwise keep covered
       if (shouldRevealFromClassification("unknown", settings)) {
         uncover(img);
         const picture = img.closest("picture");
@@ -116,18 +115,17 @@ import { classifyImageElement, warmClassifier } from "./classifier.js";
         thresholds: settings.thresholds,
         cloudProvider: settings.cloudProvider,
         cloudApiUser: settings.cloudApiUser,
-        cloudApiSecret: settings.cloudApiSecret
+        cloudApiSecret: settings.cloudApiSecret,
+        cloudEndpoint: settings.cloudEndpoint,
+        cloudSecret: settings.cloudSecret
       });
       if (shouldRevealFromClassification(decision, settings)) {
         uncover(img);
         const picture = img.closest("picture");
         if (picture) uncover(picture);
       }
-      // block → stays covered
     } catch {
-      if (shouldRevealFromClassification("unknown", settings)) {
-        uncover(img);
-      }
+      if (shouldRevealFromClassification("unknown", settings)) uncover(img);
     }
   }
 
@@ -136,7 +134,6 @@ import { classifyImageElement, warmClassifier } from "./classifier.js";
     if (img.dataset.safariguardSafe === "true") return;
     if (classifyScheduled.has(img)) return;
     classifyScheduled.add(img);
-
     ensureVisibilityObserver();
     if (visibilityObserver) visibilityObserver.observe(img);
     else runClassify(img);
@@ -203,12 +200,10 @@ import { classifyImageElement, warmClassifier } from "./classifier.js";
 
   function scan(root = document) {
     if (!settings.enabled) return;
-
     if (domainIsAllowed(location.hostname, settings.allowedDomains)) {
       clearCovers(root);
       return;
     }
-
     if (domainIsBlocked(location.hostname, settings.blockedDomains)) {
       cover(document.documentElement);
       return;

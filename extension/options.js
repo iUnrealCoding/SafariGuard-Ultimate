@@ -6,6 +6,8 @@ const filterMode = document.querySelector("#filterMode");
 const strictness = document.querySelector("#strictness");
 const onUnknown = document.querySelector("#onUnknown");
 const cloudProvider = document.querySelector("#cloudProvider");
+const cloudEndpoint = document.querySelector("#cloudEndpoint");
+const cloudSecret = document.querySelector("#cloudSecret");
 const cloudApiUser = document.querySelector("#cloudApiUser");
 const cloudApiSecret = document.querySelector("#cloudApiSecret");
 const domains = document.querySelector("#domains");
@@ -27,6 +29,8 @@ async function init() {
     strictness.value = settings.strictness;
     onUnknown.value = settings.onUnknown;
     cloudProvider.value = settings.cloudProvider;
+    cloudEndpoint.value = settings.cloudEndpoint || "";
+    cloudSecret.value = settings.cloudSecret || "";
     cloudApiUser.value = settings.cloudApiUser || "";
     cloudApiSecret.value = settings.cloudApiSecret || "";
     domains.value = settings.blockedDomains.join("\n");
@@ -54,6 +58,8 @@ saveButton.addEventListener("click", async () => {
       strictness: strictness.value,
       onUnknown: onUnknown.value,
       cloudProvider: cloudProvider.value,
+      cloudEndpoint: cloudEndpoint.value,
+      cloudSecret: cloudSecret.value,
       cloudApiUser: cloudApiUser.value,
       cloudApiSecret: cloudApiSecret.value,
       blockedDomains: blockedEntries,

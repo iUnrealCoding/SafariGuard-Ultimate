@@ -1,0 +1,12 @@
+name = "safariguard-moderator"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+
+[ai]
+binding = "AI"
+
+# Optional shared secret (set in dashboard or:
+#   npx wrangler secret put SECRET
+# )
+# [vars]
+# SECRET = "change-me"

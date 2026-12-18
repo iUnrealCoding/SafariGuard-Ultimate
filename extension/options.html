@@ -37,8 +37,15 @@
     <label for="cloudProvider">Cloud classifier (optional)</label>
     <select id="cloudProvider">
       <option value="none">None (local only)</option>
-      <option value="sightengine">Sightengine (URL check)</option>
+      <option value="cloudflare">Cloudflare Worker (recommended)</option>
+      <option value="sightengine">Sightengine</option>
     </select>
+
+    <label for="cloudEndpoint">Cloudflare Worker URL</label>
+    <input id="cloudEndpoint" type="url" placeholder="https://safariguard-moderator.your-subdomain.workers.dev">
+    <label for="cloudSecret">Cloudflare Worker secret (optional)</label>
+    <input id="cloudSecret" type="password" autocomplete="off" placeholder="shared secret">
+
     <label for="cloudApiUser">Sightengine API user</label>
     <input id="cloudApiUser" type="text" autocomplete="off" placeholder="api_user">
     <label for="cloudApiSecret">Sightengine API secret</label>
@@ -54,8 +61,8 @@
     <p id="status" role="status"></p>
 
     <p class="note">
-      Selective mode covers images briefly, then reveals safe ones. Adult domains stay fully blocked.
-      On Safari, local ML often cannot read cross-origin images; use Reveal for unknown, and optionally add a free Sightengine API key for better selective accuracy.
+      Cloudflare is the best optional backend: deploy the included Worker, paste its URL here.
+      It classifies image URLs with Workers AI so Safari CORS limits no longer keep safe images black.
     </p>
   </main>
   <script type="module" src="options.js"></script>

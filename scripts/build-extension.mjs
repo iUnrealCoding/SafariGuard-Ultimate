@@ -22,15 +22,15 @@ for (const entry of ["content", "popup", "options"]) {
 }
 
 const manifest = JSON.parse(await readFile(resolve(out, "manifest.json"), "utf8"));
-manifest.version = "1.4.0";
+manifest.version = "1.4.1";
 await writeFile(resolve(out, "manifest.json"), JSON.stringify(manifest, null, 2));
 await writeFile(
   resolve(out, "BUILD-METADATA.json"),
   JSON.stringify({
-    version: "1.4.0",
+    version: "1.4.1",
     filterModeDefault: "selective",
-    classifier: "nsfwjs-mobilenetv2mid+sightengine-optional",
+    cloud: ["cloudflare-worker", "sightengine"],
     onUnknownDefault: "reveal"
   }, null, 2)
 );
-console.log("Extension bundled v1.4.0 selective.");
+console.log("Extension bundled v1.4.1 with Cloudflare support.");

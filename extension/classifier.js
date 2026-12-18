@@ -2,13 +2,14 @@
  * Hybrid image classifier for selective blocking.
  * 1) URL heuristic → block
  * 2) Local NSFWJS when canvas is readable
- * 3) Optional Sightengine cloud URL API (works without CORS/canvas)
- * Fail policy is controlled by settings.onUnknown (reveal vs keep).
+ * 3) Optional cloud:
+ *    - Sightengine URL API
+ *    - Cloudflare Worker (Workers AI Clef)
  */
 
 const MODEL_ID = "MobileNetV2Mid";
 const CLASSIFY_TIMEOUT_MS = 5000;
-const CLOUD_TIMEOUT_MS = 6000;
+const CLOUD_TIMEOUT_MS = 8000;
 const MAX_CONCURRENT = 2;
 const MAX_QUEUE = 48;
 const INPUT_SIZE = 224;
@@ -129,7 +130,6 @@ async function classifyCanvas(canvas, thresholds) {
   return decideFromPredictions(predictions, thresholds);
 }
 
-/** Sightengine nudity check by public image URL (no local pixel read required). */
 async function classifyWithSightengine(src, apiUser, apiSecret) {
   if (!apiUser || !apiSecret || !src || src.startsWith("data:")) return "unknown";
   let absolute;
@@ -154,15 +154,53 @@ async function classifyWithSightengine(src, apiUser, apiSecret) {
     const data = await res.json();
     const n = data && data.nudity ? data.nudity : null;
     if (!n) return "unknown";
-    // Sightengine nudity-2.0: sexual_activity, sexual_display, erotica, very_suggestive, etc.
     const explicit =
       Number(n.sexual_activity || 0) > 0.35 ||
       Number(n.sexual_display || 0) > 0.4 ||
       Number(n.erotica || 0) > 0.5 ||
       Number(n.very_suggestive || 0) > 0.7;
     if (explicit) return "block";
-    const none = Number(n.none || 0);
-    if (none >= 0.55) return "safe";
+    if (Number(n.none || 0) >= 0.55) return "safe";
+    return "unknown";
+  } catch {
+    return "unknown";
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function classifyWithCloudflareWorker(src, endpoint, secret) {
+  if (!endpoint || !src || src.startsWith("data:")) return "unknown";
+  let absolute;
+  try {
+    absolute = new URL(src, location.href).href;
+  } catch {
+    return "unknown";
+  }
+  if (!/^https?:/i.test(absolute)) return "unknown";
+
+  let workerUrl;
+  try {
+    workerUrl = new URL(endpoint).href;
+  } catch {
+    return "unknown";
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), CLOUD_TIMEOUT_MS);
+  try {
+    const headers = { "content-type": "application/json" };
+    if (secret) headers["x-safariguard-secret"] = secret;
+    const res = await fetch(workerUrl, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ url: absolute }),
+      signal: controller.signal
+    });
+    if (!res.ok) return "unknown";
+    const data = await res.json();
+    const decision = String(data?.decision || "").toLowerCase();
+    if (decision === "safe" || decision === "block") return decision;
     return "unknown";
   } catch {
     return "unknown";
@@ -191,11 +229,6 @@ function pump(thresholds) {
   }
 }
 
-/**
- * Classify an image element.
- * options: { thresholds, cloudProvider, cloudApiUser, cloudApiSecret }
- * Returns: "safe" | "block" | "unknown"
- */
 export async function classifyImageElement(img, options = {}) {
   const thresholds = options.thresholds || DEFAULT_THRESHOLDS;
   if (!(img instanceof HTMLImageElement)) return "unknown";
@@ -209,7 +242,6 @@ export async function classifyImageElement(img, options = {}) {
     return "block";
   }
 
-  // 1) Local ML when pixels are readable
   const canvas = imageToCanvas(img);
   if (canvas && !modelFailed) {
     const local = await new Promise(resolve => {
@@ -226,7 +258,18 @@ export async function classifyImageElement(img, options = {}) {
     }
   }
 
-  // 2) Optional cloud URL API (helps on Safari when canvas is tainted)
+  if (options.cloudProvider === "cloudflare") {
+    const cloud = await classifyWithCloudflareWorker(
+      src,
+      options.cloudEndpoint,
+      options.cloudSecret
+    );
+    if (cloud === "safe" || cloud === "block") {
+      remember(key, cloud);
+      return cloud;
+    }
+  }
+
   if (options.cloudProvider === "sightengine") {
     const cloud = await classifyWithSightengine(src, options.cloudApiUser, options.cloudApiSecret);
     if (cloud === "safe" || cloud === "block") {
@@ -240,7 +283,7 @@ export async function classifyImageElement(img, options = {}) {
 }
 
 export function isClassifierAvailable() {
-  return true; // hybrid path always available; local may degrade to unknown/cloud
+  return true;
 }
 
 export function warmClassifier() {
