@@ -6,7 +6,7 @@ import {
   shouldCoverMedia,
   shouldRevealFromClassification
 } from "./policy.js";
-import { classifyImageElement, warmClassifier, isClassifierAvailable } from "./classifier.js";
+import { classifyImageElement, warmClassifier } from "./classifier.js";
 
 (() => {
   const COVER = "sg-covered";
@@ -85,13 +85,21 @@ import { classifyImageElement, warmClassifier, isClassifierAvailable } from "./c
           visibilityObserver.unobserve(el);
         }
       },
-      { root: null, rootMargin: "200px 0px", threshold: 0.01 }
+      { root: null, rootMargin: "240px 0px", threshold: 0.01 }
     );
   }
 
   async function runClassify(img) {
     if (!(img instanceof HTMLImageElement)) return;
-    if (!settings.classifierEnabled || !isClassifierAvailable()) return;
+    if (!settings.classifierEnabled) {
+      // No classifier: in selective+reveal, show the image; otherwise keep covered
+      if (shouldRevealFromClassification("unknown", settings)) {
+        uncover(img);
+        const picture = img.closest("picture");
+        if (picture) uncover(picture);
+      }
+      return;
+    }
     if (img.dataset.safariguardSafe === "true") return;
 
     if (!img.complete) {
@@ -104,30 +112,34 @@ import { classifyImageElement, warmClassifier, isClassifierAvailable } from "./c
     }
 
     try {
-      const decision = await classifyImageElement(img, settings.thresholds);
-      if (shouldRevealFromClassification(decision)) {
+      const decision = await classifyImageElement(img, {
+        thresholds: settings.thresholds,
+        cloudProvider: settings.cloudProvider,
+        cloudApiUser: settings.cloudApiUser,
+        cloudApiSecret: settings.cloudApiSecret
+      });
+      if (shouldRevealFromClassification(decision, settings)) {
         uncover(img);
         const picture = img.closest("picture");
         if (picture) uncover(picture);
       }
+      // block → stays covered
     } catch {
-      // fail-closed
+      if (shouldRevealFromClassification("unknown", settings)) {
+        uncover(img);
+      }
     }
   }
 
   function scheduleClassify(img) {
     if (!(img instanceof HTMLImageElement)) return;
-    if (!settings.classifierEnabled || !isClassifierAvailable()) return;
     if (img.dataset.safariguardSafe === "true") return;
     if (classifyScheduled.has(img)) return;
     classifyScheduled.add(img);
 
     ensureVisibilityObserver();
-    if (visibilityObserver) {
-      visibilityObserver.observe(img);
-    } else {
-      runClassify(img);
-    }
+    if (visibilityObserver) visibilityObserver.observe(img);
+    else runClassify(img);
   }
 
   function scheduleScan(node) {
@@ -212,8 +224,11 @@ import { classifyImageElement, warmClassifier, isClassifierAvailable } from "./c
       if (mediaKind && shouldCoverMedia({ settings, hostname: location.hostname, mediaKind })) {
         if (element.dataset.safariguardSafe !== "true") {
           cover(element);
-          if (mediaKind === "image" && element instanceof HTMLImageElement) {
+          if ((mediaKind === "image" || mediaKind === "picture") && element instanceof HTMLImageElement) {
             scheduleClassify(element);
+          } else if (mediaKind === "picture") {
+            const img = element.querySelector("img");
+            if (img) scheduleClassify(img);
           }
         }
       }

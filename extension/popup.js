@@ -2,12 +2,7 @@ import { DEFAULT_SETTINGS, normalizeSettings } from "./policy.js";
 
 const enabled = document.querySelector("#enabled");
 const status = document.querySelector("#status");
-const strictnessLine = document.querySelector("#strictnessLine");
-
-function labelStrictness(value) {
-  const v = String(value || "maximum");
-  return v.charAt(0).toUpperCase() + v.slice(1);
-}
+const detail = document.querySelector("#detail");
 
 async function init() {
   try {
@@ -15,9 +10,9 @@ async function init() {
     const settings = normalizeSettings(data.settings || DEFAULT_SETTINGS);
     enabled.checked = settings.enabled;
     status.textContent = settings.enabled ? "Protection enabled" : "Protection paused";
-    strictnessLine.textContent = `Strictness: ${labelStrictness(settings.strictness)} · Classifier ${settings.classifierEnabled ? "on" : "off"}`;
+    detail.textContent = `${settings.filterMode === "selective" ? "Selective" : "Cover all"} · ${settings.strictness} · unknown→${settings.onUnknown}`;
   } catch {
-    status.textContent = "Could not read settings. Open SafariGuard settings and try again.";
+    status.textContent = "Could not read settings.";
     enabled.disabled = true;
   }
 }
@@ -30,7 +25,7 @@ async function save() {
     await browser.storage.local.set({ settings });
     status.textContent = settings.enabled ? "Protection enabled" : "Protection paused";
   } catch {
-    status.textContent = "Could not save settings. Try again.";
+    status.textContent = "Could not save settings.";
   } finally {
     enabled.disabled = false;
   }

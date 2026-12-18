@@ -1,21 +1,14 @@
-# Project status — v1.3.0 best practical stack
+# Status — v1.4.0 selective
 
-## Stack (all active together)
+Default behavior is **selective**: only keep images classified as unsafe covered. Adult domain list still full-blocks known porn hosts.
 
-1. **Fail-closed media covering** — images, videos, iframes, canvases, backgrounds start black
-2. **Expanded adult domain blocklist** — high-risk hosts fully covered
-3. **Allowlist** — optional trusted sites skip covering
-4. **URL/path heuristics** — strong adult tokens in image URLs block immediately
-5. **NSFWJS MobileNetV2Mid** — multi-signal local classifier (Porn / Hentai / Sexy + combined score)
-6. **Strictness presets** — Maximum (default) / Balanced / Soft
-7. **Visible-only classification** — IntersectionObserver prioritizes near-viewport images
+## Recommended settings
 
-## Limits
+- Filter behavior: **Selective**
+- Strictness: **Balanced**
+- When unknown: **Reveal**
+- Cloud: optional **Sightengine** with free API credentials
 
-- Not clothing-aware
-- Not undeletable
-- Pair with Screen Time + DNS for system-wide strength
+## Cover-all mode
 
-## IPA
-
-[Download latest unsigned IPA](https://github.com/iUnrealCoding/SafariGuard-Ultimate/releases/latest/download/SafariGuard-unsigned.ipa)
+Still available if you want the old “almost everything black” experience.

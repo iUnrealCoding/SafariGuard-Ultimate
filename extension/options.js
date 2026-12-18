@@ -2,7 +2,12 @@ import { DEFAULT_SETTINGS, normalizeSettings, normalizeDomain } from "./policy.j
 
 const enabled = document.querySelector("#enabled");
 const classifierEnabled = document.querySelector("#classifierEnabled");
+const filterMode = document.querySelector("#filterMode");
 const strictness = document.querySelector("#strictness");
+const onUnknown = document.querySelector("#onUnknown");
+const cloudProvider = document.querySelector("#cloudProvider");
+const cloudApiUser = document.querySelector("#cloudApiUser");
+const cloudApiSecret = document.querySelector("#cloudApiSecret");
 const domains = document.querySelector("#domains");
 const allowed = document.querySelector("#allowed");
 const saveButton = document.querySelector("#save");
@@ -18,18 +23,18 @@ async function init() {
     const settings = normalizeSettings(data.settings || DEFAULT_SETTINGS);
     enabled.checked = settings.enabled;
     classifierEnabled.checked = settings.classifierEnabled;
-    strictness.value = settings.strictness || "maximum";
+    filterMode.value = settings.filterMode;
+    strictness.value = settings.strictness;
+    onUnknown.value = settings.onUnknown;
+    cloudProvider.value = settings.cloudProvider;
+    cloudApiUser.value = settings.cloudApiUser || "";
+    cloudApiSecret.value = settings.cloudApiSecret || "";
     domains.value = settings.blockedDomains.join("\n");
     allowed.value = (settings.allowedDomains || []).join("\n");
     status.textContent = "Settings loaded from this device.";
   } catch {
-    status.textContent = "Could not load settings. Check Safari extension permissions.";
+    status.textContent = "Could not load settings.";
     saveButton.disabled = true;
-    enabled.disabled = true;
-    classifierEnabled.disabled = true;
-    strictness.disabled = true;
-    domains.disabled = true;
-    allowed.disabled = true;
   }
 }
 
@@ -39,22 +44,27 @@ saveButton.addEventListener("click", async () => {
   try {
     const blockedEntries = linesToList(domains.value);
     const allowedEntries = linesToList(allowed.value);
-    const invalidBlocked = blockedEntries.filter(v => v.trim() && !normalizeDomain(v)).length;
-    const invalidAllowed = allowedEntries.filter(v => v.trim() && !normalizeDomain(v)).length;
+    const invalid =
+      blockedEntries.filter(v => v.trim() && !normalizeDomain(v)).length +
+      allowedEntries.filter(v => v.trim() && !normalizeDomain(v)).length;
     const settings = normalizeSettings({
       enabled: enabled.checked,
       classifierEnabled: classifierEnabled.checked,
+      filterMode: filterMode.value,
       strictness: strictness.value,
+      onUnknown: onUnknown.value,
+      cloudProvider: cloudProvider.value,
+      cloudApiUser: cloudApiUser.value,
+      cloudApiSecret: cloudApiSecret.value,
       blockedDomains: blockedEntries,
       allowedDomains: allowedEntries
     });
     await browser.storage.local.set({ settings });
-    const ignored = invalidBlocked + invalidAllowed;
-    status.textContent = ignored
-      ? `Saved. Ignored ${ignored} invalid domain entr${ignored === 1 ? "y" : "ies"}.`
+    status.textContent = invalid
+      ? `Saved. Ignored ${invalid} invalid domain entr${invalid === 1 ? "y" : "ies"}.`
       : "Saved on this device.";
   } catch {
-    status.textContent = "Could not save settings. Try again.";
+    status.textContent = "Could not save settings.";
   } finally {
     saveButton.disabled = false;
   }
